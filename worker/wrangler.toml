@@ -1,0 +1,9 @@
+name = "nutrisattva-worker"
+main = "src/index.js"
+compatibility_date = "2025-10-01"
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+# Comma-separated production origins (e.g. "https://username.github.io")
+# Localhost origins are automatically allowed during local development.
+ALLOWED_ORIGINS = ""

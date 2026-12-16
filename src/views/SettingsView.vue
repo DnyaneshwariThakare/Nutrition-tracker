@@ -1,0 +1,151 @@
+<script setup>
+import { ref } from 'vue'
+import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
+import { useSettingsStore } from '@/stores/settingsStore'
+
+const settingsStore = useSettingsStore()
+
+const workerUrlInput = ref(settingsStore.settings.workerUrl || '')
+const dietPreference = ref(settingsStore.settings.dietPreference || 'vegetarian')
+const defaultMealCategory = ref(settingsStore.settings.defaultMealCategory || 'lunch')
+const showMicronutrients = ref(Boolean(settingsStore.settings.showMicronutrients))
+
+const healthStatus = ref('')
+const healthError = ref('')
+const isTestingWorker = ref(false)
+const saveBanner = ref(false)
+
+function saveSettings() {
+  settingsStore.updateSettings({
+    workerUrl: workerUrlInput.value.trim().replace(/\/+$/, ''),
+    dietPreference: dietPreference.value,
+    defaultMealCategory: defaultMealCategory.value,
+    showMicronutrients: showMicronutrients.value
+  })
+  saveBanner.value = true
+  setTimeout(() => {
+    saveBanner.value = false
+  }, 3000)
+}
+
+async function testWorkerConnection() {
+  const base = workerUrlInput.value.trim().replace(/\/+$/, '')
+  healthStatus.value = ''
+  healthError.value = ''
+  if (!base) {
+    healthError.value = 'Enter a Cloudflare Worker URL first (e.g. http://localhost:8787).'
+    return
+  }
+
+  isTestingWorker.value = true
+  try {
+    const res = await fetch(`${base}/api/health`)
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+    healthStatus.value = `Connected! Gemini key configured on Worker: ${
+      data.geminiConfigured ? 'Yes' : 'No (set GEMINI_API_KEY secret)'
+    }`
+  } catch (err) {
+    healthError.value = `Could not reach Worker: ${err.message}`
+  } finally {
+    isTestingWorker.value = false
+  }
+}
+</script>
+
+<template>
+  <div>
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Settings &amp; Security</h1>
+        <p class="page-subtitle">
+          Configure your Cloudflare Worker AI endpoint and display preferences.
+        </p>
+      </div>
+    </div>
+
+    <div v-if="saveBanner" class="alert alert-success mb-4">
+      Settings saved locally.
+    </div>
+
+    <div class="grid-2">
+      <!-- AI Worker Configuration -->
+      <div class="card">
+        <h3 style="font-size: 17px">AI Vision Backend (Cloudflare Worker)</h3>
+        <div class="alert alert-info mt-3 mb-3">
+          <strong>Security Architecture</strong>
+          <span>
+            Gemini API keys are never stored in browser <code>localStorage</code> or frontend JavaScript.
+            Your key lives exclusively as a Cloudflare Worker secret (<code>GEMINI_API_KEY</code>).
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Cloudflare Worker Proxy URL</label>
+          <input
+            v-model="workerUrlInput"
+            type="url"
+            class="form-input"
+            placeholder="https://nutrisattva-worker.your-name.workers.dev or http://localhost:8787"
+          />
+          <span class="form-help">
+            For local development, run <code>npx wrangler dev</code> inside <code>worker/</code> and use <code>http://localhost:8787</code>.
+          </span>
+        </div>
+
+        <div class="flex-row flex-wrap mt-3">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="isTestingWorker"
+            @click="testWorkerConnection"
+          >
+            {{ isTestingWorker ? 'Testing...' : 'Test Worker Health' }}
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" @click="saveSettings">
+            Save Settings
+          </button>
+        </div>
+
+        <div v-if="healthStatus" class="alert alert-success mt-3">{{ healthStatus }}</div>
+        <div v-if="healthError" class="alert alert-danger mt-3">{{ healthError }}</div>
+      </div>
+
+      <!-- Preferences -->
+      <div class="card">
+        <h3 style="font-size: 17px">App Preferences</h3>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Dietary Preference</label>
+          <select v-model="dietPreference" class="form-select">
+            <option value="vegetarian">Vegetarian (Indian Home Style)</option>
+            <option value="eggetarian">Eggetarian</option>
+            <option value="non_vegetarian">Non-Vegetarian</option>
+            <option value="vegan">Vegan</option>
+            <option value="jain">Jain</option>
+          </select>
+        </div>
+
+        <div class="form-group mt-3">
+          <label class="form-label">Default Meal Category</label>
+          <select v-model="defaultMealCategory" class="form-select">
+            <option v-for="meal in MEAL_CATEGORIES" :key="meal.id" :value="meal.id">
+              {{ meal.label }}
+            </option>
+          </select>
+        </div>
+
+        <label class="flex-row mt-4 text-sm" style="cursor: pointer">
+          <input v-model="showMicronutrients" type="checkbox" />
+          <span>Show sugar, sodium, vitamins &amp; minerals on Dashboard</span>
+        </label>
+
+        <div class="mt-4" style="display: flex; justify-content: flex-end">
+          <button type="button" class="btn btn-primary" @click="saveSettings">
+            Save Preferences
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
