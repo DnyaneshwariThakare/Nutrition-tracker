@@ -257,22 +257,38 @@ function logVerifiedItems() {
 
     <div class="upload-zone">
       <input
+        id="food-camera-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="file-input"
+        @change="onFileSelected"
+      />
+      <input
         id="food-photo-input"
         type="file"
         accept="image/*"
         class="file-input"
         @change="onFileSelected"
       />
-      <label for="food-photo-input" class="upload-label">
+      <div class="upload-label">
         <template v-if="!previewUrl">
-          <strong>Choose or capture a food photograph</strong>
+          <strong>Photograph or upload your meal</strong>
           <span class="text-xs text-muted mt-1">Supports JPEG, PNG, WebP (auto-resized in browser)</span>
         </template>
         <template v-else>
           <img :src="previewUrl" alt="Selected meal preview" class="preview-img" />
-          <span class="text-xs text-secondary mt-2">Click to choose a different photo</span>
         </template>
-      </label>
+
+        <div class="flex-row flex-wrap mt-3" style="justify-content: center">
+          <label for="food-camera-input" class="btn btn-primary btn-sm" style="cursor: pointer">
+            Take Photo (Camera)
+          </label>
+          <label for="food-photo-input" class="btn btn-outline btn-sm" style="cursor: pointer">
+            {{ previewUrl ? 'Choose Another Image' : 'Choose from Gallery' }}
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="grid-2 mt-3" style="align-items: end">

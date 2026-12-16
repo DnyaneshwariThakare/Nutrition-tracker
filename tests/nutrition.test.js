@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 
 import {
   calculateBMR,
@@ -126,4 +128,24 @@ test('storageService never persists forbidden secret keys like apiKey or geminiA
   assert.equal(loaded.workerUrl, 'http://localhost:8787')
   assert.equal(loaded.apiKey, undefined)
   assert.equal(loaded.geminiApiKey, undefined)
+})
+
+test('Android PWA manifest and PNG launcher icons are valid', () => {
+  const manifestPath = path.resolve('public/manifest.webmanifest')
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.start_url, './')
+  assert.ok(Array.isArray(manifest.icons))
+
+  const sizes = manifest.icons.map((i) => i.sizes)
+  assert.ok(sizes.includes('192x192'))
+  assert.ok(sizes.includes('512x512'))
+
+  for (const icon of manifest.icons) {
+    const iconFile = path.resolve('public', icon.src.replace(/^\.\//, ''))
+    assert.ok(fs.existsSync(iconFile), `Missing icon file: ${icon.src}`)
+  }
+
+  assert.ok(fs.existsSync(path.resolve('public/sw.js')))
 })

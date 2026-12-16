@@ -1,9 +1,11 @@
 <script setup>
 import { ref } from 'vue'
+import { usePwaInstall } from '@/composables/usePwaInstall'
 import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 const settingsStore = useSettingsStore()
+const { canInstall, isInstalled, isOnline, promptInstall } = usePwaInstall()
 
 const workerUrlInput = ref(settingsStore.settings.workerUrl || '')
 const dietPreference = ref(settingsStore.settings.dietPreference || 'vegetarian')
@@ -144,6 +146,48 @@ async function testWorkerConnection() {
           <button type="button" class="btn btn-primary" @click="saveSettings">
             Save Preferences
           </button>
+        </div>
+      </div>
+
+      <!-- Android / Mobile App Install Card -->
+      <div class="card" style="grid-column: 1 / -1">
+        <div class="flex-between flex-wrap">
+          <div>
+            <h3 style="font-size: 17px">Android Mobile App &amp; Offline Support</h3>
+            <p class="text-xs text-secondary mt-1">
+              Install NutriSattva on your Android phone directly from Chrome—no Play Store required.
+            </p>
+          </div>
+          <div class="flex-row">
+            <span class="badge" :class="isOnline ? 'badge-verified' : 'badge-estimated'">
+              {{ isOnline ? 'Online' : 'Offline Ready' }}
+            </span>
+            <span class="badge" :class="isInstalled ? 'badge-verified' : 'badge-recipe'">
+              {{ isInstalled ? 'Installed as App' : 'Web Browser Mode' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="card-soft mt-3">
+          <div v-if="isInstalled" class="text-sm">
+            <strong>Running as Standalone Android App.</strong> Your meal history is saved on this device and works offline for Indian recipes &amp; manual logging.
+          </div>
+          <div v-else-if="canInstall" class="flex-between flex-wrap">
+            <span class="text-sm">
+              Your device supports one-tap installation as an Android app.
+            </span>
+            <button type="button" class="btn btn-primary btn-sm" @click="promptInstall">
+              Install NutriSattva Android App
+            </button>
+          </div>
+          <div v-else class="text-xs text-secondary">
+            <strong>How to install on Android Chrome:</strong>
+            <ol style="margin: 6px 0 0 18px; padding: 0">
+              <li>Open this app URL in <strong>Google Chrome</strong> on Android.</li>
+              <li>Tap the <strong>⋮ (three dots)</strong> menu in the top-right corner.</li>
+              <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
+            </ol>
+          </div>
         </div>
       </div>
     </div>

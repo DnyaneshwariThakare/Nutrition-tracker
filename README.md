@@ -55,6 +55,17 @@ The workflow in `.github/workflows/deploy.yml` builds and deploys automatically 
 2. (Optional) Add repository variable `VITE_AI_WORKER_URL` under **Settings → Secrets and variables → Actions → Variables** pointing to your deployed Cloudflare Worker URL.
 3. Push to `main`.
 
+## Using as an Android App (PWA / APK)
+
+NutriSattva includes a full Android PWA setup (`public/manifest.webmanifest`, `public/sw.js`, `192x192` & `512x512` PNG + maskable launcher icons, standalone display mode, offline caching, and Android rear-camera food photo capture):
+
+1. **Direct Android Install (Chrome WebAPK)**:
+   - Open the deployed GitHub Pages URL in **Google Chrome on Android**.
+   - Tap the **Install App** banner in the app (or **Chrome Menu `⋮` → Install app**).
+   - It installs onto your Android home screen and app drawer with full-screen standalone launch and offline support.
+2. **Optional Standalone `.apk` / Play Store Package**:
+   - Once deployed on GitHub Pages, you can generate a signed Android `.apk` / `.aab` wrapper (Trusted Web Activity) using [PWABuilder](https://www.pwabuilder.com/) or `@bubblewrap/cli` pointing to your live URL.
+
 ## Testing
 
 ```bash

@@ -1,0 +1,56 @@
+{
+  "id": "nutrisattva-nutrition-tracker",
+  "name": "NutriSattva — AI Nutrition & Meal Tracker",
+  "short_name": "NutriSattva",
+  "description": "Track daily calories, protein, carbs, fats, and fibre for Indian homemade meals and global foods.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f8f5",
+  "theme_color": "#178054",
+  "categories": ["health", "fitness", "food"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add Food",
+      "short_name": "Log Food",
+      "description": "Log a meal or scan food photo",
+      "url": "./#/add-food",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Food History",
+      "short_name": "History",
+      "description": "View previous days and weekly summary",
+      "url": "./#/history",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Nutrition Reports",
+      "short_name": "Reports",
+      "description": "View 7/14/30-day calorie and macro charts",
+      "url": "./#/reports",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

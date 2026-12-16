@@ -1,10 +1,13 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { usePwaInstall } from '@/composables/usePwaInstall'
 import { useProfileStore } from '@/stores/profileStore'
 
 const route = useRoute()
 const profileStore = useProfileStore()
+const { canInstall, isOnline, promptInstall } = usePwaInstall()
+const installBannerDismissed = ref(false)
 
 const navItems = [
   { name: 'dashboard', label: 'Dashboard', shortLabel: 'Home', to: '/' },
@@ -29,7 +32,18 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           <div class="brand-subtitle">Indian &amp; Global Meal Tracker</div>
         </div>
       </router-link>
-      <router-link to="/add-food" class="btn btn-primary btn-sm">+ Log Food</router-link>
+      <div class="flex-row" style="gap: 8px">
+        <span v-if="!isOnline" class="badge badge-estimated">Offline</span>
+        <button
+          v-if="canInstall"
+          type="button"
+          class="btn btn-secondary btn-sm"
+          @click="promptInstall"
+        >
+          Install App
+        </button>
+        <router-link to="/add-food" class="btn btn-primary btn-sm">+ Log Food</router-link>
+      </div>
     </header>
 
     <!-- Desktop Sidebar -->
@@ -150,6 +164,36 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
     <!-- Main page outlet -->
     <main class="app-main">
       <div class="app-container">
+        <div
+          v-if="!isOnline"
+          class="alert alert-warning mb-3"
+          role="status"
+        >
+          <strong>Offline Mode</strong>
+          <span>
+            You are offline. Built-in Indian dishes, recipe calculations, and your saved meal history remain available locally.
+          </span>
+        </div>
+
+        <div
+          v-if="canInstall && !installBannerDismissed"
+          class="alert alert-success mb-3 flex-between flex-wrap"
+          style="flex-direction: row; align-items: center"
+        >
+          <div>
+            <strong>Install NutriSattva on Android</strong>
+            <div class="text-xs">Add NutriSattva to your home screen for full-screen app launch and offline tracking.</div>
+          </div>
+          <div class="flex-row">
+            <button type="button" class="btn btn-primary btn-sm" @click="promptInstall">
+              Install App
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" @click="installBannerDismissed = true">
+              Later
+            </button>
+          </div>
+        </div>
+
         <slot />
       </div>
     </main>
