@@ -47,6 +47,17 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
         >
           Install
         </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          :class="updateAvailable ? 'btn-primary' : 'btn-outline'"
+          :disabled="!updateAvailable"
+          style="padding: 5px 10px; font-size: 11.5px"
+          :title="updateAvailable ? 'Update App Now' : 'App is up to date'"
+          @click="applyUpdate"
+        >
+          {{ updateAvailable ? 'Update App' : 'Up to date' }}
+        </button>
         <router-link
           to="/settings"
           class="mobile-topbar-icon"
