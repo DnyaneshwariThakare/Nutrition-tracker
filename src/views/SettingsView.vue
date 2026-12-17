@@ -6,7 +6,27 @@ import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 const settingsStore = useSettingsStore()
-const { canInstall, isInstalled, isOnline, promptInstall } = usePwaInstall()
+const { canInstall, isInstalled, isOnline, updateAvailable, promptInstall, applyUpdate, checkForUpdates } = usePwaInstall()
+const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
+const updateCheckMsg = ref('')
+const isCheckingUpdates = ref(false)
+
+async function handleCheckUpdates() {
+  isCheckingUpdates.value = true
+  updateCheckMsg.value = ''
+  try {
+    const res = await checkForUpdates()
+    if (res === 'found') {
+      updateCheckMsg.value = 'New update found! Click "Refresh Now" to load it.'
+    } else if (res === 'up-to-date') {
+      updateCheckMsg.value = 'You are running the latest deployed version.'
+    } else {
+      updateCheckMsg.value = 'Service Worker updates are active in production builds.'
+    }
+  } finally {
+    isCheckingUpdates.value = false
+  }
+}
 
 const workerUrlInput = ref(settingsStore.settings.workerUrl || '')
 const dietPreference = ref(settingsStore.settings.dietPreference || 'vegetarian')
@@ -159,7 +179,8 @@ async function testWorkerConnection() {
               Install NutriSattva on your Android phone directly from Chrome—no Play Store required.
             </p>
           </div>
-          <div class="flex-row">
+          <div class="flex-row flex-wrap">
+            <span class="badge badge-recipe">Build {{ appVersion }}</span>
             <span class="badge" :class="isOnline ? 'badge-verified' : 'badge-estimated'">
               {{ isOnline ? 'Online' : 'Offline Ready' }}
             </span>
@@ -167,6 +188,26 @@ async function testWorkerConnection() {
               {{ isInstalled ? 'Installed as App' : 'Web Browser Mode' }}
             </span>
           </div>
+        </div>
+
+        <div class="flex-row flex-wrap mt-3">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            :disabled="isCheckingUpdates"
+            @click="handleCheckUpdates"
+          >
+            {{ isCheckingUpdates ? 'Checking...' : 'Check for App Update' }}
+          </button>
+          <button
+            v-if="updateAvailable"
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="applyUpdate"
+          >
+            Refresh Now
+          </button>
+          <span v-if="updateCheckMsg" class="text-xs text-secondary">{{ updateCheckMsg }}</span>
         </div>
 
         <div class="card-soft mt-3">

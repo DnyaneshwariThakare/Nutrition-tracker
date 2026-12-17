@@ -68,12 +68,27 @@ export function usePwaInstall() {
     window.location.reload()
   }
 
+  async function checkForUpdates() {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return 'unsupported'
+    }
+    const reg = await navigator.serviceWorker.getRegistration()
+    if (!reg) return 'unsupported'
+    await reg.update()
+    if (reg.installing || reg.waiting) {
+      updateAvailable.value = true
+      return 'found'
+    }
+    return updateAvailable.value ? 'found' : 'up-to-date'
+  }
+
   return {
     canInstall: deferredPrompt,
     isInstalled,
     isOnline,
     updateAvailable,
     promptInstall,
-    applyUpdate
+    applyUpdate,
+    checkForUpdates
   }
 }
