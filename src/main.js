@@ -14,8 +14,26 @@ app.mount('#app')
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const swUrl = `${import.meta.env.BASE_URL}sw.js`
-    navigator.serviceWorker.register(swUrl).catch(() => {
-      // Non-fatal if browser blocks service workers in private/dev contexts
+    let hadController = Boolean(navigator.serviceWorker.controller)
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) {
+        window.dispatchEvent(new CustomEvent('nutrisattva:sw-updated'))
+      }
+      hadController = true
     })
+
+    navigator.serviceWorker
+      .register(swUrl, { updateViaCache: 'none' })
+      .then((registration) => {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            registration.update().catch(() => {})
+          }
+        })
+      })
+      .catch(() => {
+        // Non-fatal if browser blocks service workers in private/dev contexts
+      })
   })
 }

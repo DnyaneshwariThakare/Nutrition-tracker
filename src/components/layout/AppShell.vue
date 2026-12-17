@@ -7,7 +7,7 @@ import { useProfileStore } from '@/stores/profileStore'
 
 const route = useRoute()
 const profileStore = useProfileStore()
-const { canInstall, isOnline, promptInstall } = usePwaInstall()
+const { canInstall, isOnline, updateAvailable, promptInstall, applyUpdate } = usePwaInstall()
 const installBannerDismissed = ref(false)
 
 const navItems = [
@@ -104,6 +104,20 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           <span>
             You are offline. Built-in Indian dishes, recipe calculations, and your saved meal history remain available locally.
           </span>
+        </div>
+
+        <div
+          v-if="updateAvailable"
+          class="alert alert-info mb-3 flex-between flex-wrap"
+          style="flex-direction: row; align-items: center"
+        >
+          <div>
+            <strong>Update Available</strong>
+            <div class="text-xs">A newer version of NutriSattva is ready. Your saved meal history stays intact.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" @click="applyUpdate">
+            Refresh Now
+          </button>
         </div>
 
         <div

@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 const deferredPrompt = ref(null)
 const isInstalled = ref(false)
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
+const updateAvailable = ref(false)
 let initialized = false
 
 function checkStandalone() {
@@ -31,6 +32,10 @@ function handleOffline() {
   isOnline.value = false
 }
 
+function handleSwUpdated() {
+  updateAvailable.value = true
+}
+
 export function usePwaInstall() {
   onMounted(() => {
     isInstalled.value = checkStandalone()
@@ -40,6 +45,7 @@ export function usePwaInstall() {
       window.addEventListener('appinstalled', handleAppInstalled)
       window.addEventListener('online', handleOnline)
       window.addEventListener('offline', handleOffline)
+      window.addEventListener('nutrisattva:sw-updated', handleSwUpdated)
     }
   })
 
@@ -58,10 +64,16 @@ export function usePwaInstall() {
     return false
   }
 
+  function applyUpdate() {
+    window.location.reload()
+  }
+
   return {
     canInstall: deferredPrompt,
     isInstalled,
     isOnline,
-    promptInstall
+    updateAvailable,
+    promptInstall,
+    applyUpdate
   }
 }
