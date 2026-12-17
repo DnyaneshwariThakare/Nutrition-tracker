@@ -84,14 +84,35 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
         </nav>
       </div>
 
-      <div class="card-soft">
-        <div class="text-xs text-muted">Active Daily Goal</div>
-        <div style="font-weight: 700; font-size: 18px; margin-top: 2px">
-          {{ currentTarget }} kcal
+      <div class="grid" style="gap: 10px">
+        <div class="card-soft">
+          <div class="flex-between" style="gap: 8px">
+            <span class="text-xs text-muted">App Version</span>
+            <span class="badge" :class="updateAvailable ? 'badge-verified' : 'badge-recipe'">
+              {{ updateAvailable ? 'Update Ready' : 'Up to date' }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm mt-2"
+            :class="updateAvailable ? 'btn-primary' : 'btn-outline'"
+            :disabled="!updateAvailable"
+            style="width: 100%"
+            @click="applyUpdate"
+          >
+            {{ updateAvailable ? 'Update App Now' : 'Update App' }}
+          </button>
         </div>
-        <div class="text-xs text-secondary mt-2">
-          {{ profileStore.profile.name || 'Guest User' }} •
-          {{ profileStore.goalLabel }}
+
+        <div class="card-soft">
+          <div class="text-xs text-muted">Active Daily Goal</div>
+          <div style="font-weight: 700; font-size: 18px; margin-top: 2px">
+            {{ currentTarget }} kcal
+          </div>
+          <div class="text-xs text-secondary mt-2">
+            {{ profileStore.profile.name || 'Guest User' }} •
+            {{ profileStore.goalLabel }}
+          </div>
         </div>
       </div>
     </aside>

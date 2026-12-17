@@ -26,6 +26,11 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker
       .register(swUrl, { updateViaCache: 'none' })
       .then((registration) => {
+        if (registration.waiting) {
+          window.dispatchEvent(new CustomEvent('nutrisattva:sw-updated'))
+        }
+        registration.update().catch(() => {})
+
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
             registration.update().catch(() => {})
