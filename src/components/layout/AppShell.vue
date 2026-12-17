@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import NavIcon from '@/components/layout/NavIcon.vue'
 import { usePwaInstall } from '@/composables/usePwaInstall'
 import { useProfileStore } from '@/stores/profileStore'
 
@@ -18,21 +19,25 @@ const navItems = [
   { name: 'settings', label: 'Settings', shortLabel: 'Settings', to: '/settings' }
 ]
 
+const mobileTabItems = navItems.filter((item) => item.name !== 'settings')
+
+const currentPageTitle = computed(() => route.meta?.title || 'NutriSattva')
 const currentTarget = computed(() => profileStore.dailyTargets.calories)
 </script>
 
 <template>
   <div class="app-shell">
-    <!-- Mobile top bar -->
+    <!-- Mobile Android App Bar -->
     <header class="mobile-topbar">
-      <router-link to="/" class="brand-mark">
-        <span class="brand-icon" aria-hidden="true">N</span>
+      <div class="brand-mark">
+        <router-link to="/" class="brand-icon" aria-label="NutriSattva Home">N</router-link>
         <div>
-          <div class="brand-title">NutriSattva</div>
-          <div class="brand-subtitle">Indian &amp; Global Meal Tracker</div>
+          <div class="brand-title">{{ currentPageTitle }}</div>
+          <div class="brand-subtitle">Target {{ currentTarget }} kcal</div>
         </div>
-      </router-link>
-      <div class="flex-row" style="gap: 8px">
+      </div>
+
+      <div class="flex-row" style="gap: 6px">
         <span v-if="!isOnline" class="badge badge-estimated">Offline</span>
         <button
           v-if="canInstall"
@@ -40,9 +45,17 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           class="btn btn-secondary btn-sm"
           @click="promptInstall"
         >
-          Install App
+          Install
         </button>
-        <router-link to="/add-food" class="btn btn-primary btn-sm">+ Log Food</router-link>
+        <router-link
+          to="/settings"
+          class="mobile-topbar-icon"
+          :class="{ active: route.name === 'settings' }"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <NavIcon name="settings" :size="20" />
+        </router-link>
       </div>
     </header>
 
@@ -65,85 +78,7 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
             class="sidebar-link"
             :class="{ active: route.name === item.name }"
           >
-            <svg
-              v-if="item.name === 'dashboard'"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <rect x="3" y="3" width="7" height="9" rx="2" />
-              <rect x="14" y="3" width="7" height="5" rx="2" />
-              <rect x="14" y="12" width="7" height="9" rx="2" />
-              <rect x="3" y="16" width="7" height="5" rx="2" />
-            </svg>
-            <svg
-              v-else-if="item.name === 'add-food'"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 8v8M8 12h8" />
-            </svg>
-            <svg
-              v-else-if="item.name === 'history'"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-              <path d="M3 3v5h5" />
-              <path d="M12 7v5l3 2" />
-            </svg>
-            <svg
-              v-else-if="item.name === 'reports'"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path d="M4 20h16" />
-              <rect x="6" y="12" width="3" height="5" rx="1" />
-              <rect x="11" y="7" width="3" height="10" rx="1" />
-              <rect x="16" y="4" width="3" height="13" rx="1" />
-            </svg>
-            <svg
-              v-else-if="item.name === 'profile'"
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
-            </svg>
-            <svg
-              v-else
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="12" cy="12" r="3" />
-              <path
-                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-              />
-            </svg>
+            <NavIcon :name="item.name" :size="19" />
             <span>{{ item.label }}</span>
           </router-link>
         </nav>
@@ -164,11 +99,7 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
     <!-- Main page outlet -->
     <main class="app-main">
       <div class="app-container">
-        <div
-          v-if="!isOnline"
-          class="alert alert-warning mb-3"
-          role="status"
-        >
+        <div v-if="!isOnline" class="alert alert-warning mb-3" role="status">
           <strong>Offline Mode</strong>
           <span>
             You are offline. Built-in Indian dishes, recipe calculations, and your saved meal history remain available locally.
@@ -182,13 +113,19 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
         >
           <div>
             <strong>Install NutriSattva on Android</strong>
-            <div class="text-xs">Add NutriSattva to your home screen for full-screen app launch and offline tracking.</div>
+            <div class="text-xs">
+              Add NutriSattva to your home screen for full-screen app launch and offline tracking.
+            </div>
           </div>
           <div class="flex-row">
             <button type="button" class="btn btn-primary btn-sm" @click="promptInstall">
               Install App
             </button>
-            <button type="button" class="btn btn-outline btn-sm" @click="installBannerDismissed = true">
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              @click="installBannerDismissed = true"
+            >
               Later
             </button>
           </div>
@@ -198,25 +135,40 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
       </div>
     </main>
 
-    <!-- Mobile bottom navigation -->
+    <!-- Android Floating Action Button (FAB) -->
+    <router-link
+      v-if="route.name !== 'add-food'"
+      to="/add-food"
+      class="mobile-fab"
+      aria-label="Log Food"
+      title="Log Food"
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </router-link>
+
+    <!-- Android Material 3 Bottom Navigation Bar -->
     <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
       <router-link
-        v-for="item in navItems"
+        v-for="item in mobileTabItems"
         :key="item.name"
         :to="item.to"
         class="mobile-nav-link"
         :class="{ active: route.name === item.name }"
       >
-        <span
-          style="
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            margin-bottom: 2px;
-          "
-          :style="{ backgroundColor: route.name === item.name ? 'var(--green-600)' : 'transparent' }"
-        />
-        <span>{{ item.shortLabel }}</span>
+        <span class="mobile-nav-pill">
+          <NavIcon :name="item.name" :size="20" />
+        </span>
+        <span class="mobile-nav-text">{{ item.shortLabel }}</span>
       </router-link>
     </nav>
   </div>

@@ -7,7 +7,7 @@ import WeeklyCalorieChart from '@/components/charts/WeeklyCalorieChart.vue'
 import { useMealStore } from '@/stores/mealStore'
 import { useProfileStore } from '@/stores/profileStore'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { formatReadableDate, toLocalDateKey } from '@/utils/dateUtils'
+import { formatReadableDate, parseDateKey, toLocalDateKey } from '@/utils/dateUtils'
 
 const mealStore = useMealStore()
 const profileStore = useProfileStore()
@@ -15,6 +15,12 @@ const settingsStore = useSettingsStore()
 
 const todayKey = toLocalDateKey()
 const isToday = computed(() => mealStore.selectedDate === todayKey)
+
+function shiftSelectedDate(deltaDays) {
+  const current = parseDateKey(mealStore.selectedDate)
+  current.setDate(current.getDate() + deltaDays)
+  mealStore.setSelectedDate(toLocalDateKey(current))
+}
 
 const summary = computed(() => mealStore.progressSummary)
 const totals = computed(() => mealStore.dailyTotals)
@@ -63,7 +69,15 @@ const macroCards = computed(() => [
         </p>
       </div>
 
-      <div class="flex-row flex-wrap">
+      <div class="flex-row flex-wrap date-switcher">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          aria-label="Previous day"
+          @click="shiftSelectedDate(-1)"
+        >
+          ‹
+        </button>
         <input
           :value="mealStore.selectedDate"
           type="date"
@@ -73,14 +87,22 @@ const macroCards = computed(() => [
           @change="mealStore.setSelectedDate($event.target.value)"
         />
         <button
-          v-if="!isToday"
           type="button"
           class="btn btn-outline btn-sm"
+          aria-label="Next day"
+          @click="shiftSelectedDate(1)"
+        >
+          ›
+        </button>
+        <button
+          v-if="!isToday"
+          type="button"
+          class="btn btn-secondary btn-sm"
           @click="mealStore.setSelectedDate(todayKey)"
         >
-          Jump to Today
+          Today
         </button>
-        <router-link to="/add-food" class="btn btn-primary">+ Log Food</router-link>
+        <router-link to="/add-food" class="btn btn-primary desktop-only-cta">+ Log Food</router-link>
       </div>
     </div>
 
