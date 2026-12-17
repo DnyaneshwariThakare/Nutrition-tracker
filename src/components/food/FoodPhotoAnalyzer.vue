@@ -323,162 +323,180 @@ function logVerifiedItems() {
       </span>
     </div>
 
-    <!-- Verification & Review List -->
-    <div v-if="identifiedItems.length > 0" class="mt-4">
-      <div class="alert alert-info mb-3">
-        <strong>Verify Before Saving</strong>
-        <span>
-          {{ mealSummary || 'AI identified the dishes below.' }}
-          Portion sizes and ingredients from photographs are estimates — adjust quantities or gram weights before logging.
-        </span>
-      </div>
+    <div class="identified-list">
+      <div v-for="item in identifiedItems" :key="item.tempId" class="identified-card">
+        <div class="flex-between flex-wrap">
+          <label class="flex-row" style="cursor: pointer">
+            <input v-model="item.selected" type="checkbox" />
+            <input v-model="item.name" type="text" class="form-input" style="font-weight: 600; width: 220px" />
+          </label>
+          <div class="flex-row flex-wrap">
+            <span class="badge badge-estimated">Confidence: {{ item.confidence }}</span>
+            <span class="badge" :class="item.sourceBadge === 'USDA Verified'
+              ? 'badge-verified'
+              : item.sourceBadge === 'Recipe Calculated'
+                ? 'badge-recipe'
+                : 'badge-estimated'
+              ">
+              {{ item.sourceBadge }}
+            </span>
+            <!-- Verification & Review List -->
+            <div v-if="identifiedItems.length > 0" class="mt-4">
+              <div class="alert alert-info mb-3">
+                <strong>Verify Before Saving</strong>
+                <span>
+                  {{ mealSummary || 'AI identified the dishes below.' }}
+                  Portion sizes and ingredients from photographs are estimates — adjust quantities or gram weights
+                  before
+                  logging.
+                </span>
+              </div>
 
-      <div class="identified-list">
-        <div v-for="item in identifiedItems" :key="item.tempId" class="identified-card">
-          <div class="flex-between flex-wrap">
-            <label class="flex-row" style="cursor: pointer; flex: 1; min-width: 0">
-              <input v-model="item.selected" type="checkbox" />
-              <input v-model="item.name" type="text" class="form-input" style="font-weight: 600; min-width: 0; flex: 1" />
-            </label>
-            <div class="flex-row flex-wrap">
-              <span class="badge badge-estimated">Confidence: {{ item.confidence }}</span>
-              <span
-                class="badge"
-                :class="
-                  item.sourceBadge === 'USDA Verified'
-                    ? 'badge-verified'
-                    : item.sourceBadge === 'Recipe Calculated'
-                      ? 'badge-recipe'
-                      : 'badge-estimated'
-                "
-              >
-                {{ item.sourceBadge }}
+              <div class="identified-list">
+                <div v-for="item in identifiedItems" :key="item.tempId" class="identified-card">
+                  <div class="flex-between flex-wrap">
+                    <label class="flex-row" style="cursor: pointer; flex: 1; min-width: 0">
+                      <input v-model="item.selected" type="checkbox" />
+                      <input v-model="item.name" type="text" class="form-input"
+                        style="font-weight: 600; min-width: 0; flex: 1" />
+                    </label>
+                    <div class="flex-row flex-wrap">
+                      <span class="badge badge-estimated">Confidence: {{ item.confidence }}</span>
+                      <span class="badge" :class="item.sourceBadge === 'USDA Verified'
+                          ? 'badge-verified'
+                          : item.sourceBadge === 'Recipe Calculated'
+                            ? 'badge-recipe'
+                            : 'badge-estimated'
+                        ">
+                        {{ item.sourceBadge }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid-3 mt-3" style="gap: 10px">
+                  <div class="form-group">
+                    <label class="form-label">Quantity</label>
+                    <input :value="item.quantity" type="number" min="0.25" step="0.25" class="form-input"
+                      @input="onQuantityChange(item, $event.target.value)" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Serving Unit</label>
+                    <input v-model="item.unit" type="text" class="form-input" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Estimated Weight (g)</label>
+                    <input :value="item.estimatedGrams" type="number" min="5" class="form-input"
+                      @input="recalculateItemWeight(item, $event.target.value)" />
+                  </div>
+                </div>
+
+                <div v-if="item.possibleIngredients.length" class="text-xs text-muted mt-2">
+                  Possible ingredients: {{ item.possibleIngredients.join(', ') }}
+                </div>
+
+                <!-- Matched nutrition summary -->
+                <div v-if="item.nutrition" class="card-soft mt-3">
+                  <div class="flex-between flex-wrap">
+                    <span class="text-xs text-secondary">
+                      Matched: <strong>{{ item.matchedName || item.name }}</strong> ({{ item.sourceLabel }})
+                    </span>
+                    <strong style="color: var(--green-700)">{{ item.nutrition.calories }} kcal</strong>
+                  </div>
+                  <div class="text-xs text-secondary mt-1">
+                    P {{ item.nutrition.protein }}g • C {{ item.nutrition.carbs }}g •
+                    F {{ item.nutrition.fat }}g • Fibre {{ item.nutrition.fibre }}g
+                  </div>
+
+                  <div v-if="item.matchType === 'manual'" class="grid-4 mt-2" style="gap: 8px">
+                    <input v-model.number="item.nutrition.calories" type="number" class="form-input"
+                      placeholder="kcal" />
+                    <input v-model.number="item.nutrition.protein" type="number" step="0.1" class="form-input"
+                      placeholder="Protein" />
+                    <input v-model.number="item.nutrition.carbs" type="number" step="0.1" class="form-input"
+                      placeholder="Carbs" />
+                    <input v-model.number="item.nutrition.fat" type="number" step="0.1" class="form-input"
+                      placeholder="Fat" />
+                  </div>
+                </div>
+
+                <!-- Match actions -->
+                <div class="flex-row flex-wrap mt-2">
+                  <button type="button" class="btn btn-outline btn-sm" :disabled="item.isSearchingUsda"
+                    @click="findUsdaMatchForItem(item)">
+                    {{ item.isSearchingUsda ? 'Searching USDA...' : 'Search USDA Match' }}
+                  </button>
+                  <select v-if="item.usdaOptions.length" class="form-select" style="width: auto; max-width: 280px"
+                    @change="applyUsdaMatch(item, item.usdaOptions[$event.target.selectedIndex])">
+                    <option v-for="opt in item.usdaOptions" :key="opt.fdcId">
+                      {{ opt.name }} ({{ opt.per100g.calories }} kcal/100g)
+                    </option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" @click="enableManualFallback(item)">
+                    Manual Correction
+                  </button>
+                </div>
+                <div v-if="item.usdaSearchError" class="text-xs mt-1" style="color: var(--color-danger)">
+                  {{ item.usdaSearchError }}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex-between mt-4">
+              <span class="text-sm text-secondary">
+                {{ readyToLogCount }} verified item(s) ready to log
               </span>
+              <button type="button" class="btn btn-primary" :disabled="readyToLogCount === 0" @click="logVerifiedItems">
+                Log Verified Items to Meal
+              </button>
             </div>
           </div>
         </div>
-
-        <div class="grid-3 mt-3" style="gap: 10px">
-          <div class="form-group">
-            <label class="form-label">Quantity</label>
-            <input :value="item.quantity" type="number" min="0.25" step="0.25" class="form-input"
-              @input="onQuantityChange(item, $event.target.value)" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Serving Unit</label>
-            <input v-model="item.unit" type="text" class="form-input" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Estimated Weight (g)</label>
-            <input :value="item.estimatedGrams" type="number" min="5" class="form-input"
-              @input="recalculateItemWeight(item, $event.target.value)" />
-          </div>
-        </div>
-
-        <div v-if="item.possibleIngredients.length" class="text-xs text-muted mt-2">
-          Possible ingredients: {{ item.possibleIngredients.join(', ') }}
-        </div>
-
-        <!-- Matched nutrition summary -->
-        <div v-if="item.nutrition" class="card-soft mt-3">
-          <div class="flex-between flex-wrap">
-            <span class="text-xs text-secondary">
-              Matched: <strong>{{ item.matchedName || item.name }}</strong> ({{ item.sourceLabel }})
-            </span>
-            <strong style="color: var(--green-700)">{{ item.nutrition.calories }} kcal</strong>
-          </div>
-          <div class="text-xs text-secondary mt-1">
-            P {{ item.nutrition.protein }}g • C {{ item.nutrition.carbs }}g •
-            F {{ item.nutrition.fat }}g • Fibre {{ item.nutrition.fibre }}g
-          </div>
-
-          <div v-if="item.matchType === 'manual'" class="grid-4 mt-2" style="gap: 8px">
-            <input v-model.number="item.nutrition.calories" type="number" class="form-input" placeholder="kcal" />
-            <input v-model.number="item.nutrition.protein" type="number" step="0.1" class="form-input"
-              placeholder="Protein" />
-            <input v-model.number="item.nutrition.carbs" type="number" step="0.1" class="form-input"
-              placeholder="Carbs" />
-            <input v-model.number="item.nutrition.fat" type="number" step="0.1" class="form-input" placeholder="Fat" />
-          </div>
-        </div>
-
-        <!-- Match actions -->
-        <div class="flex-row flex-wrap mt-2">
-          <button type="button" class="btn btn-outline btn-sm" :disabled="item.isSearchingUsda"
-            @click="findUsdaMatchForItem(item)">
-            {{ item.isSearchingUsda ? 'Searching USDA...' : 'Search USDA Match' }}
-          </button>
-          <select v-if="item.usdaOptions.length" class="form-select" style="width: auto; max-width: 280px"
-            @change="applyUsdaMatch(item, item.usdaOptions[$event.target.selectedIndex])">
-            <option v-for="opt in item.usdaOptions" :key="opt.fdcId">
-              {{ opt.name }} ({{ opt.per100g.calories }} kcal/100g)
-            </option>
-          </select>
-          <button type="button" class="btn btn-secondary btn-sm" @click="enableManualFallback(item)">
-            Manual Correction
-          </button>
-        </div>
-        <div v-if="item.usdaSearchError" class="text-xs mt-1" style="color: var(--color-danger)">
-          {{ item.usdaSearchError }}
-        </div>
-      </div>
-    </div>
-
-    <div class="flex-between mt-4">
-      <span class="text-sm text-secondary">
-        {{ readyToLogCount }} verified item(s) ready to log
-      </span>
-      <button type="button" class="btn btn-primary" :disabled="readyToLogCount === 0" @click="logVerifiedItems">
-        Log Verified Items to Meal
-      </button>
-    </div>
-  </div>
-  </div>
 </template>
 
-<style scoped>
-.upload-zone {
-  border: 2px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-canvas);
-  transition: border-color 0.15s ease;
-}
+      <style scoped>
+      .upload-zone {
+        border: 2px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg-canvas);
+        transition: border-color 0.15s ease;
+      }
 
-.upload-zone:hover {
-  border-color: var(--green-500);
-}
+      .upload-zone:hover {
+        border-color: var(--green-500);
+      }
 
-.file-input {
-  display: none;
-}
+      .file-input {
+        display: none;
+      }
 
-.upload-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  cursor: pointer;
-  text-align: center;
-}
+      .upload-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        cursor: pointer;
+        text-align: center;
+      }
 
-.preview-img {
-  max-height: 220px;
-  max-width: 100%;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-}
+      .preview-img {
+        max-height: 220px;
+        max-width: 100%;
+        border-radius: var(--radius-sm);
+        object-fit: cover;
+      }
 
-.identified-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+      .identified-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
 
-.identified-card {
-  padding: 14px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-canvas);
-}
-</style>
+      .identified-card {
+        padding: 14px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-md);
+        background: var(--bg-canvas);
+      }
+    </style>
