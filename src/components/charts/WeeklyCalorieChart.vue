@@ -141,12 +141,13 @@ const bars = computed(() => {
 <style scoped>
 .chart-wrap {
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .chart-svg {
   width: 100%;
-  min-width: 440px;
+  max-width: 100%;
   height: auto;
   display: block;
 }

@@ -246,15 +246,17 @@ const macroCards = computed(() => [
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  justify-content: center;
+  gap: 18px;
 }
 
 .hero-stats {
-  flex: 1;
-  min-width: 210px;
+  flex: 1 1 200px;
+  min-width: 0;
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
 }
 
 .stat-pill {
@@ -297,6 +299,10 @@ const macroCards = computed(() => [
   display: grid;
   grid-template-columns: 1fr;
   gap: 18px;
+}
+
+.dashboard-columns > * {
+  min-width: 0;
 }
 
 @media (min-width: 1024px) {

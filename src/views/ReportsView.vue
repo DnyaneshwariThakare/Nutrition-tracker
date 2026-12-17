@@ -128,7 +128,7 @@ const macroSplit = computed(() => {
     <!-- Day-by-Day Table -->
     <div class="card">
       <h3 class="mb-3" style="font-size: 17px">Daily Breakdown</h3>
-      <div style="overflow-x: auto">
+      <div style="width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch">
         <table class="report-table">
           <thead>
             <tr>

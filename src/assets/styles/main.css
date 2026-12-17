@@ -57,6 +57,8 @@ html,
 body {
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -98,6 +100,9 @@ textarea {
 /* App Shell Layout */
 .app-shell {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -109,11 +114,14 @@ textarea {
 .app-main {
   flex: 1;
   width: 100%;
+  min-width: 0;
   padding: 16px 16px calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-container {
+  width: 100%;
   max-width: 1140px;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -124,8 +132,9 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 60px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+  gap: 8px;
+  min-height: 58px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-soft);
@@ -290,11 +299,14 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1;
 }
 
 .brand-icon {
   width: 36px;
   height: 36px;
+  flex-shrink: 0;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--green-500), var(--green-700));
   color: #ffffff;
@@ -308,10 +320,13 @@ textarea {
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brand-subtitle {
@@ -355,6 +370,9 @@ textarea {
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .card-soft {
@@ -362,6 +380,16 @@ textarea {
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
   padding: 16px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.grid > *,
+.grid-2 > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
 }
 
 .page-header {
@@ -405,7 +433,7 @@ textarea {
 .grid-4 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  gap: 10px;
 }
 
 @media (min-width: 720px) {
@@ -414,6 +442,9 @@ textarea {
   }
   .grid-3 {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .grid-4 {
+    gap: 14px;
   }
 }
 

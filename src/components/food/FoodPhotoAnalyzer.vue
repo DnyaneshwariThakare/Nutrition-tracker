@@ -328,9 +328,9 @@ function logVerifiedItems() {
       <div class="identified-list">
         <div v-for="item in identifiedItems" :key="item.tempId" class="identified-card">
           <div class="flex-between flex-wrap">
-            <label class="flex-row" style="cursor: pointer">
+            <label class="flex-row" style="cursor: pointer; flex: 1; min-width: 0">
               <input v-model="item.selected" type="checkbox" />
-              <input v-model="item.name" type="text" class="form-input" style="font-weight: 600; width: 220px" />
+              <input v-model="item.name" type="text" class="form-input" style="font-weight: 600; min-width: 0; flex: 1" />
             </label>
             <div class="flex-row flex-wrap">
               <span class="badge badge-estimated">Confidence: {{ item.confidence }}</span>

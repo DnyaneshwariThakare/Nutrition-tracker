@@ -177,7 +177,7 @@ function submitDish() {
       </div>
       <div v-else class="ingredient-list">
         <div v-for="(item, idx) in ingredients" :key="idx" class="ingredient-row">
-          <div style="flex: 1; min-width: 180px">
+          <div style="flex: 1 1 160px; min-width: 0">
             <div style="font-weight: 600; font-size: 13.5px">{{ getIngredientLabel(item) }}</div>
             <div class="text-xs text-muted">Source: {{ getIngredientSource(item) }}</div>
           </div>
@@ -201,7 +201,7 @@ function submitDish() {
 
       <!-- Add ingredient bar -->
       <div class="add-ing-bar mt-3">
-        <select v-model="selectedIngredientId" class="form-select" style="flex: 1; min-width: 200px">
+        <select v-model="selectedIngredientId" class="form-select" style="flex: 1 1 180px; min-width: 0; width: 100%">
           <option v-for="ing in INGREDIENT_LIST" :key="ing.id" :value="ing.id">
             {{ ing.name }} ({{ ing.source }})
           </option>
