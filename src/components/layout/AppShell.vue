@@ -7,7 +7,8 @@ import { useProfileStore } from '@/stores/profileStore'
 
 const route = useRoute()
 const profileStore = useProfileStore()
-const { canInstall, isOnline, updateAvailable, promptInstall, applyUpdate } = usePwaInstall()
+const { canInstall, isOnline, updateAvailable, apkDownloadUrl, promptInstall, applyUpdate } =
+  usePwaInstall()
 const installBannerDismissed = ref(false)
 
 const navItems = [
@@ -43,9 +44,11 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           v-if="canInstall"
           type="button"
           class="btn btn-secondary btn-sm"
+          style="padding: 5px 9px; font-size: 11.5px"
+          title="Install Chrome Web App (PWA)"
           @click="promptInstall"
         >
-          Install
+          Install Web App
         </button>
         <button
           type="button"
@@ -53,10 +56,10 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           :class="updateAvailable ? 'btn-primary' : 'btn-outline'"
           :disabled="!updateAvailable"
           style="padding: 5px 10px; font-size: 11.5px"
-          :title="updateAvailable ? 'Update App Now' : 'App is up to date'"
+          :title="updateAvailable ? 'Update Web App Now' : 'Web App is up to date'"
           @click="applyUpdate"
         >
-          {{ updateAvailable ? 'Update App' : 'Up to date' }}
+          {{ updateAvailable ? 'Update Web App' : 'Up to date' }}
         </button>
         <router-link
           to="/settings"
@@ -98,7 +101,7 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
       <div class="grid" style="gap: 10px">
         <div class="card-soft">
           <div class="flex-between" style="gap: 8px">
-            <span class="text-xs text-muted">App Version</span>
+            <span class="text-xs text-muted">Web App</span>
             <span class="badge" :class="updateAvailable ? 'badge-verified' : 'badge-recipe'">
               {{ updateAvailable ? 'Update Ready' : 'Up to date' }}
             </span>
@@ -111,8 +114,18 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
             style="width: 100%"
             @click="applyUpdate"
           >
-            {{ updateAvailable ? 'Update App Now' : 'Update App' }}
+            {{ updateAvailable ? 'Update Web App Now' : 'Update Web App' }}
           </button>
+          <a
+            :href="apkDownloadUrl"
+            target="_blank"
+            rel="noopener"
+            download="NutriSattva.apk"
+            class="btn btn-secondary btn-sm mt-2"
+            style="width: 100%"
+          >
+            Download Android (.apk)
+          </a>
         </div>
 
         <div class="card-soft">
@@ -158,15 +171,24 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           style="flex-direction: row; align-items: center"
         >
           <div>
-            <strong>Install NutriSattva on Android</strong>
+            <strong>Install NutriSattva (Web App or Android APK)</strong>
             <div class="text-xs">
-              Add NutriSattva to your home screen for full-screen app launch and offline tracking.
+              Install as a Chrome Web App (auto-updates) or download the Android .apk installer.
             </div>
           </div>
-          <div class="flex-row">
+          <div class="flex-row flex-wrap">
             <button type="button" class="btn btn-primary btn-sm" @click="promptInstall">
-              Install App
+              Install Web App
             </button>
+            <a
+              :href="apkDownloadUrl"
+              target="_blank"
+              rel="noopener"
+              download="NutriSattva.apk"
+              class="btn btn-secondary btn-sm"
+            >
+              Download APK
+            </a>
             <button
               type="button"
               class="btn btn-outline btn-sm"

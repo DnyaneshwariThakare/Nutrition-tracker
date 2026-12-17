@@ -1,5 +1,8 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
+export const ANDROID_APK_URL =
+  'https://github.com/DnyaneshwariThakare/Nutrition-tracker/releases/latest/download/NutriSattva.apk'
+
 const deferredPrompt = ref(null)
 const isInstalled = ref(false)
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -87,6 +90,7 @@ export function usePwaInstall() {
     isInstalled,
     isOnline,
     updateAvailable,
+    apkDownloadUrl: ANDROID_APK_URL,
     promptInstall,
     applyUpdate,
     checkForUpdates

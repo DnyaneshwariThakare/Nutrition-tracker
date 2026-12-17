@@ -6,7 +6,16 @@ import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 const settingsStore = useSettingsStore()
-const { canInstall, isInstalled, isOnline, updateAvailable, promptInstall, applyUpdate, checkForUpdates } = usePwaInstall()
+const {
+  canInstall,
+  isInstalled,
+  isOnline,
+  updateAvailable,
+  apkDownloadUrl,
+  promptInstall,
+  applyUpdate,
+  checkForUpdates
+} = usePwaInstall()
 const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'
 const updateCheckMsg = ref('')
 const isCheckingUpdates = ref(false)
@@ -212,23 +221,44 @@ async function testWorkerConnection() {
 
         <div class="card-soft mt-3">
           <div v-if="isInstalled" class="text-sm">
-            <strong>Running as Standalone Android App.</strong> Your meal history is saved on this device and works offline for Indian recipes &amp; manual logging.
+            <strong>Running as Standalone Web App (PWA).</strong> Your meal history is saved on this device and works offline for Indian recipes &amp; manual logging.
           </div>
           <div v-else-if="canInstall" class="flex-between flex-wrap">
             <span class="text-sm">
-              Your device supports one-tap installation as an Android app.
+              Install directly via Chrome as a Web App (PWA) with automatic updates, or download the Android APK file.
             </span>
             <button type="button" class="btn btn-primary btn-sm" @click="promptInstall">
-              Install NutriSattva Android App
+              Install Web App (PWA)
             </button>
           </div>
           <div v-else class="text-xs text-secondary">
-            <strong>How to install on Android Chrome:</strong>
+            <strong>How to install Web App (PWA) on Android Chrome:</strong>
             <ol style="margin: 6px 0 0 18px; padding: 0">
               <li>Open this app URL in <strong>Google Chrome</strong> on Android.</li>
               <li>Tap the <strong>⋮ (three dots)</strong> menu in the top-right corner.</li>
               <li>Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) → <strong>Install</strong>.</li>
             </ol>
+          </div>
+
+          <div
+            class="flex-between flex-wrap mt-3"
+            style="padding-top: 12px; border-top: 1px solid var(--border-soft)"
+          >
+            <div>
+              <strong class="text-sm">Android Installer (.apk)</strong>
+              <div class="text-xs text-muted">
+                Downloads <code>NutriSattva.apk</code> from GitHub Releases (enable &ldquo;Install unknown apps&rdquo; once if prompted).
+              </div>
+            </div>
+            <a
+              :href="apkDownloadUrl"
+              target="_blank"
+              rel="noopener"
+              download="NutriSattva.apk"
+              class="btn btn-secondary btn-sm"
+            >
+              Download Android (.apk)
+            </a>
           </div>
         </div>
       </div>
