@@ -3,7 +3,8 @@ name: Deploy NutriSattva to GitHub Pages
 on:
   push:
     branches:
-      - android app
+      - main
+      - android-app
   workflow_dispatch:
 
 permissions:
