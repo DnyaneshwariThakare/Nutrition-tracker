@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue'
+import BackupRestoreCard from '@/components/common/BackupRestoreCard.vue'
 import { usePwaInstall } from '@/composables/usePwaInstall'
 import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -189,6 +190,11 @@ async function testWorkerConnection() {
             </ol>
           </div>
         </div>
+      </div>
+
+      <!-- Backup & Restore Data Card -->
+      <div style="grid-column: 1 / -1">
+        <BackupRestoreCard />
       </div>
     </div>
   </div>

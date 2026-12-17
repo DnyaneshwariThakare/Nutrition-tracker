@@ -17,6 +17,7 @@ import {
 import { INDIAN_INGREDIENTS } from '../src/data/indianIngredients.js'
 import { INDIAN_DISHES } from '../src/data/indianDishes.js'
 import { storageService } from '../src/services/storageService.js'
+import { backupService } from '../src/services/backupService.js'
 
 test('calculateBMR computes Mifflin-St Jeor accurately for male and female', () => {
   const maleBmr = calculateBMR({ age: 30, gender: 'male', heightCm: 175, weightKg: 70 })
@@ -148,4 +149,58 @@ test('Android PWA manifest and PNG launcher icons are valid', () => {
   }
 
   assert.ok(fs.existsSync(path.resolve('public/sw.js')))
+})
+
+test('backupService exports full data and restores cleanly in replace and merge modes', () => {
+  const memoryStore = new Map()
+  globalThis.localStorage = {
+    getItem: (k) => memoryStore.get(k) ?? null,
+    setItem: (k, v) => memoryStore.set(k, v),
+    removeItem: (k) => memoryStore.delete(k),
+    get length() {
+      return memoryStore.size
+    },
+    key: (i) => Array.from(memoryStore.keys())[i] ?? null
+  }
+
+  storageService.set('user_profile', { name: 'Asha', age: 29, weightKg: 58 })
+  storageService.set('custom_recipes', [
+    { id: 'r1', name: 'Sprouts Salad', ingredients: [{ ingredientId: 'onion', grams: 20 }] }
+  ])
+  storageService.set('daily_logs', {
+    '2026-12-16': [
+      { id: 'e1', name: 'Chapati', mealType: 'lunch', nutrition: { calories: 105 } }
+    ]
+  })
+
+  const exported = backupService.exportFullBackupJson()
+  const parsed = JSON.parse(exported)
+  assert.equal(parsed.app, 'NutriSattva')
+  assert.equal(parsed.profile.name, 'Asha')
+  assert.equal(parsed.customRecipes.length, 1)
+
+  // Simulate app reinstall (empty storage) and restore in replace mode
+  memoryStore.clear()
+  const restoreRes = backupService.importBackupJson(exported, { mode: 'replace' })
+  assert.equal(restoreRes.daysImported, 1)
+  assert.equal(restoreRes.entriesImported, 1)
+  assert.equal(restoreRes.recipesImported, 1)
+  assert.equal(restoreRes.restoredProfile, true)
+  assert.equal(storageService.get('user_profile').name, 'Asha')
+
+  // Merge mode deduplicates existing entry e1 and adds new entry e2
+  const secondBackup = JSON.stringify({
+    app: 'NutriSattva',
+    logs: {
+      '2026-12-16': [
+        { id: 'e1', name: 'Chapati', mealType: 'lunch', nutrition: { calories: 105 } },
+        { id: 'e2', name: 'Curd', mealType: 'lunch', nutrition: { calories: 92 } }
+      ]
+    }
+  })
+  const mergeRes = backupService.importBackupJson(secondBackup, { mode: 'merge' })
+  assert.equal(mergeRes.entriesImported, 1)
+  assert.equal(storageService.get('daily_logs')['2026-12-16'].length, 2)
+
+  assert.throws(() => backupService.importBackupJson('{bad json'), /not valid JSON/i)
 })

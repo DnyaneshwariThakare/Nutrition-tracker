@@ -32,9 +32,18 @@ export const useSettingsStore = defineStore('settings', () => {
     storageService.set(SETTINGS_STORAGE_KEY, settings.value)
   }
 
+  function reloadFromStorage() {
+    const fresh = storageService.get(SETTINGS_STORAGE_KEY, null)
+    settings.value = {
+      ...DEFAULT_SETTINGS,
+      ...(fresh || {})
+    }
+  }
+
   return {
     settings,
     updateSettings,
-    resetSettings
+    resetSettings,
+    reloadFromStorage
   }
 })

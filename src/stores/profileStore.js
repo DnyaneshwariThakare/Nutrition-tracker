@@ -101,6 +101,18 @@ export const useProfileStore = defineStore('profile', () => {
     storageService.set(PROFILE_STORAGE_KEY, profile.value)
   }
 
+  function reloadFromStorage() {
+    const fresh = storageService.get(PROFILE_STORAGE_KEY, null)
+    profile.value = {
+      ...DEFAULT_PROFILE,
+      ...(fresh || {}),
+      customTargets: {
+        ...DEFAULT_PROFILE.customTargets,
+        ...(fresh?.customTargets || {})
+      }
+    }
+  }
+
   return {
     profile,
     recommended,
@@ -110,6 +122,7 @@ export const useProfileStore = defineStore('profile', () => {
     activityLabel,
     updateProfile,
     applyRecommendedToCustom,
-    resetProfile
+    resetProfile,
+    reloadFromStorage
   }
 })

@@ -45,6 +45,7 @@ export const useMealStore = defineStore('meals', () => {
 
   function refreshLogs() {
     allLogs.value = foodHistoryService.loadAllLogs()
+    customRecipes.value = storageService.get(CUSTOM_RECIPES_KEY, [])
   }
 
   function setSelectedDate(dateKey) {

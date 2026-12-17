@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { MEAL_CATEGORIES, foodHistoryService } from '@/services/foodHistoryService'
+import BackupRestoreCard from '@/components/common/BackupRestoreCard.vue'
+import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { sumMealEntries } from '@/services/nutritionCalculator'
 import { useMealStore } from '@/stores/mealStore'
 import { formatReadableDate } from '@/utils/dateUtils'
@@ -35,24 +36,6 @@ function openOnDashboard(dateKey) {
   router.push('/')
 }
 
-function downloadFile(content, filename, mimeType) {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
-function exportJson() {
-  downloadFile(foodHistoryService.exportJsonString(), 'nutrisattva-history.json', 'application/json')
-}
-
-function exportCsv() {
-  downloadFile(foodHistoryService.exportCsvString(), 'nutrisattva-history.csv', 'text/csv;charset=utf-8;')
-}
-
 function handleClearAll() {
   mealStore.clearAllHistory()
   confirmClearAll.value = false
@@ -65,14 +48,13 @@ function handleClearAll() {
       <div>
         <h1 class="page-title">Food History</h1>
         <p class="page-subtitle">
-          Review previous days, check weekly averages, and export or manage your local food diary.
+          Review previous days, check weekly averages, and back up or restore your local food diary.
         </p>
       </div>
+    </div>
 
-      <div class="flex-row flex-wrap">
-        <button type="button" class="btn btn-outline btn-sm" @click="exportCsv">Export CSV</button>
-        <button type="button" class="btn btn-outline btn-sm" @click="exportJson">Export JSON</button>
-      </div>
+    <div class="mb-4">
+      <BackupRestoreCard />
     </div>
 
     <!-- Weekly Summary Banner -->
