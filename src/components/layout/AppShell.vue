@@ -13,14 +13,17 @@ const installBannerDismissed = ref(false)
 
 const navItems = [
   { name: 'dashboard', label: 'Dashboard', shortLabel: 'Home', to: '/' },
-  { name: 'add-food', label: 'Add Food', shortLabel: 'Add', to: '/add-food' },
+  { name: 'add-food', label: 'Add Food', shortLabel: 'Food', to: '/add-food' },
+  { name: 'exercise', label: 'Exercise & Activity', shortLabel: 'Exercise', to: '/exercise' },
   { name: 'history', label: 'Food History', shortLabel: 'History', to: '/history' },
   { name: 'reports', label: 'Nutrition Reports', shortLabel: 'Reports', to: '/reports' },
   { name: 'profile', label: 'User Profile', shortLabel: 'Profile', to: '/profile' },
   { name: 'settings', label: 'Settings', shortLabel: 'Settings', to: '/settings' }
 ]
 
-const mobileTabItems = navItems.filter((item) => item.name !== 'settings')
+const mobileTabItems = navItems.filter(
+  (item) => item.name !== 'settings' && item.name !== 'profile'
+)
 
 const currentPageTitle = computed(() => route.meta?.title || 'NutriSattva')
 const currentTarget = computed(() => profileStore.dailyTargets.calories)
@@ -61,6 +64,15 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
         >
           {{ updateAvailable ? 'Update Web App' : 'Up to date' }}
         </button>
+        <router-link
+          to="/profile"
+          class="mobile-topbar-icon"
+          :class="{ active: route.name === 'profile' }"
+          aria-label="User Profile"
+          title="User Profile"
+        >
+          <NavIcon name="profile" :size="20" />
+        </router-link>
         <router-link
           to="/settings"
           class="mobile-topbar-icon"

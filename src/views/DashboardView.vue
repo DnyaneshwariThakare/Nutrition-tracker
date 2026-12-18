@@ -4,12 +4,15 @@ import CalorieRing from '@/components/dashboard/CalorieRing.vue'
 import MacroProgressCard from '@/components/dashboard/MacroProgressCard.vue'
 import MealGroupCard from '@/components/dashboard/MealGroupCard.vue'
 import WeeklyCalorieChart from '@/components/charts/WeeklyCalorieChart.vue'
+import { calculateNetCalories } from '@/services/exerciseCalculator'
+import { useExerciseStore } from '@/stores/exerciseStore'
 import { useMealStore } from '@/stores/mealStore'
 import { useProfileStore } from '@/stores/profileStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { formatReadableDate, parseDateKey, toLocalDateKey } from '@/utils/dateUtils'
 
 const mealStore = useMealStore()
+const exerciseStore = useExerciseStore()
 const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 
@@ -24,6 +27,10 @@ function shiftSelectedDate(deltaDays) {
 
 const summary = computed(() => mealStore.progressSummary)
 const totals = computed(() => mealStore.dailyTotals)
+const exerciseToday = computed(() => exerciseStore.getSummaryForDate(mealStore.selectedDate))
+const netCaloriesSummary = computed(() =>
+  calculateNetCalories(summary.value.calories.consumed, exerciseToday.value.totalCalories)
+)
 const weeklySummary = computed(() => mealStore.getPeriodSummary(7, mealStore.selectedDate))
 
 const macroCards = computed(() => [
@@ -120,14 +127,31 @@ const macroCards = computed(() => [
             <strong class="stat-val">{{ summary.calories.target }} kcal</strong>
           </div>
           <div class="stat-pill">
-            <span class="text-xs text-muted">Consumed Today</span>
+            <span class="text-xs text-muted">Food Consumed</span>
             <strong class="stat-val" style="color: var(--green-700)">
-              {{ summary.calories.consumed }} kcal
+              {{ netCaloriesSummary.consumed }} kcal
             </strong>
           </div>
           <div class="stat-pill">
+            <span class="text-xs text-muted">Exercise Burned (Est.)</span>
+            <strong class="stat-val" style="color: var(--color-protein)">
+              {{ netCaloriesSummary.burned }} kcal
+            </strong>
+            <router-link
+              to="/exercise?tab=log"
+              class="text-xs"
+              style="color: var(--green-700); font-weight: 600; text-decoration: underline"
+            >
+              {{ exerciseToday.sessionCount > 0 ? `${exerciseToday.sessionCount} activity (${exerciseToday.totalDurationMinutes}m)` : '+ Log Exercise' }}
+            </router-link>
+          </div>
+          <div class="stat-pill">
+            <span class="text-xs text-muted">Net Calories (Food − Exercise)</span>
+            <strong class="stat-val">{{ netCaloriesSummary.netCalories }} kcal</strong>
+          </div>
+          <div class="stat-pill">
             <span class="text-xs text-muted">
-              {{ summary.calories.isOver ? 'Over Target By' : 'Remaining Calories' }}
+              {{ summary.calories.isOver ? 'Over Target By' : 'Remaining vs Target' }}
             </span>
             <strong
               class="stat-val"

@@ -1,5 +1,6 @@
 import { storageService } from './storageService.js'
 import { foodHistoryService } from './foodHistoryService.js'
+import { exerciseHistoryService } from './exerciseHistoryService.js'
 
 const PROFILE_KEY = 'user_profile'
 const SETTINGS_KEY = 'app_settings'
@@ -36,6 +37,8 @@ export const backupService = {
     const profile = storageService.get(PROFILE_KEY, null)
     const customRecipes = storageService.get(CUSTOM_RECIPES_KEY, [])
     const settings = storageService.get(SETTINGS_KEY, null)
+    const exerciseLogs = exerciseHistoryService.loadAllLogs()
+    const customExercises = exerciseHistoryService.loadCustomActivities()
 
     return JSON.stringify(
       {
@@ -45,7 +48,9 @@ export const backupService = {
         logs,
         profile,
         customRecipes: Array.isArray(customRecipes) ? customRecipes : [],
-        settings
+        settings,
+        exerciseLogs,
+        customExercises
       },
       null,
       2
@@ -73,8 +78,10 @@ export const backupService = {
     const hasLogs = parsed.logs && typeof parsed.logs === 'object' && !Array.isArray(parsed.logs)
     const hasProfile = parsed.profile && typeof parsed.profile === 'object'
     const hasRecipes = Array.isArray(parsed.customRecipes)
+    const hasExerciseLogs =
+      parsed.exerciseLogs && typeof parsed.exerciseLogs === 'object' && !Array.isArray(parsed.exerciseLogs)
 
-    if (!hasRecognizedHeader && !hasLogs && !hasProfile && !hasRecipes) {
+    if (!hasRecognizedHeader && !hasLogs && !hasProfile && !hasRecipes && !hasExerciseLogs) {
       throw new Error('This JSON file does not look like a NutriSattva backup.')
     }
 
@@ -133,11 +140,49 @@ export const backupService = {
       storageService.set(SETTINGS_KEY, parsed.settings)
     }
 
+    let exerciseEntriesImported = 0
+    if (hasExerciseLogs) {
+      if (mode === 'replace') {
+        exerciseHistoryService.saveAllLogs(parsed.exerciseLogs)
+        const restoredMap = exerciseHistoryService.loadAllLogs()
+        exerciseEntriesImported = Object.values(restoredMap).reduce((s, arr) => s + arr.length, 0)
+      } else {
+        const currentEx = exerciseHistoryService.loadAllLogs()
+        const mergedEx = { ...currentEx }
+        for (const [dateKey, list] of Object.entries(parsed.exerciseLogs)) {
+          if (!isValidDateKey(dateKey) || !Array.isArray(list)) continue
+          const existing = Array.isArray(mergedEx[dateKey]) ? mergedEx[dateKey] : []
+          const seenIds = new Set(existing.map((e) => e.id).filter(Boolean))
+          const added = list.filter((e) => !e.id || !seenIds.has(e.id))
+          if (added.length > 0) {
+            mergedEx[dateKey] = [...existing, ...added]
+            exerciseEntriesImported += added.length
+          }
+        }
+        exerciseHistoryService.saveAllLogs(mergedEx)
+      }
+    }
+
+    if (Array.isArray(parsed.customExercises) && parsed.customExercises.length > 0) {
+      if (mode === 'replace') {
+        exerciseHistoryService.saveCustomActivities(parsed.customExercises)
+      } else {
+        const curCustom = exerciseHistoryService.loadCustomActivities()
+        const seen = new Set(curCustom.map((a) => a.id).filter(Boolean))
+        const merged = [
+          ...curCustom,
+          ...parsed.customExercises.filter((a) => !a.id || !seen.has(a.id))
+        ]
+        exerciseHistoryService.saveCustomActivities(merged)
+      }
+    }
+
     return {
       mode,
       daysImported,
       entriesImported,
       recipesImported: incomingRecipes.length,
+      exerciseEntriesImported,
       restoredProfile
     }
   }

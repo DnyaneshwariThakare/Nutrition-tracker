@@ -4,7 +4,10 @@ import { formatShortDay } from '@/utils/dateUtils'
 
 const props = defineProps({
   dailySeries: { type: Array, required: true },
-  targetCalories: { type: Number, required: true }
+  targetCalories: { type: Number, default: 0 },
+  showTargetLine: { type: Boolean, default: true },
+  barColor: { type: String, default: 'var(--green-500)' },
+  ariaLabel: { type: String, default: 'Daily calorie bar chart' }
 })
 
 const chartWidth = 640
@@ -15,7 +18,8 @@ const padTop = 18
 const padBottom = 34
 
 const maxCal = computed(() => {
-  const maxVal = Math.max(props.targetCalories, ...props.dailySeries.map((d) => d.calories), 500)
+  const targetForScale = props.showTargetLine ? props.targetCalories : 0
+  const maxVal = Math.max(targetForScale, ...props.dailySeries.map((d) => d.calories), 300)
   return Math.ceil(maxVal / 250) * 250
 })
 
@@ -44,7 +48,7 @@ const bars = computed(() => {
       barWidth,
       barHeight: day.calories > 0 ? barHeight : 0,
       label: formatShortDay(day.dateKey),
-      isOver: day.calories > props.targetCalories
+      isOver: props.showTargetLine && props.targetCalories > 0 && day.calories > props.targetCalories
     }
   })
 })
@@ -56,7 +60,7 @@ const bars = computed(() => {
       :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
       class="chart-svg"
       role="img"
-      aria-label="Daily calorie consumption bar chart"
+      :aria-label="ariaLabel"
     >
       <!-- Horizontal grid lines -->
       <g v-for="frac in [0, 0.25, 0.5, 0.75, 1]" :key="frac">
@@ -80,25 +84,27 @@ const bars = computed(() => {
       </g>
 
       <!-- Target line -->
-      <line
-        :x1="padLeft"
-        :x2="chartWidth - padRight"
-        :y1="targetY"
-        :y2="targetY"
-        stroke="var(--green-700)"
-        stroke-width="1.5"
-        stroke-dasharray="5 4"
-      />
-      <text
-        :x="chartWidth - padRight"
-        :y="targetY - 5"
-        text-anchor="end"
-        font-size="10"
-        font-weight="600"
-        fill="var(--green-700)"
-      >
-        Target {{ targetCalories }} kcal
-      </text>
+      <template v-if="showTargetLine && targetCalories > 0">
+        <line
+          :x1="padLeft"
+          :x2="chartWidth - padRight"
+          :y1="targetY"
+          :y2="targetY"
+          stroke="var(--green-700)"
+          stroke-width="1.5"
+          stroke-dasharray="5 4"
+        />
+        <text
+          :x="chartWidth - padRight"
+          :y="targetY - 5"
+          text-anchor="end"
+          font-size="10"
+          font-weight="600"
+          fill="var(--green-700)"
+        >
+          Target {{ targetCalories }} kcal
+        </text>
+      </template>
 
       <!-- Bars -->
       <g v-for="bar in bars" :key="bar.dateKey">
@@ -109,9 +115,9 @@ const bars = computed(() => {
           :width="bar.barWidth"
           :height="bar.barHeight"
           rx="6"
-          :fill="bar.isOver ? 'var(--color-warning)' : 'var(--green-500)'"
+          :fill="bar.isOver ? 'var(--color-warning)' : barColor"
         >
-          <title>{{ bar.dateKey }}: {{ bar.calories }} kcal ({{ bar.protein }}g protein)</title>
+          <title>{{ bar.dateKey }}: {{ bar.calories }} kcal</title>
         </rect>
         <text
           v-if="bar.calories > 0"

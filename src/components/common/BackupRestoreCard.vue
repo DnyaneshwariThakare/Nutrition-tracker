@@ -3,11 +3,13 @@ import { ref } from 'vue'
 import { backupService } from '@/services/backupService'
 import { foodHistoryService } from '@/services/foodHistoryService'
 import { useMealStore } from '@/stores/mealStore'
+import { useExerciseStore } from '@/stores/exerciseStore'
 import { useProfileStore } from '@/stores/profileStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { toLocalDateKey } from '@/utils/dateUtils'
 
 const mealStore = useMealStore()
+const exerciseStore = useExerciseStore()
 const profileStore = useProfileStore()
 const settingsStore = useSettingsStore()
 
@@ -60,12 +62,16 @@ async function handleImportFile(event) {
     })
 
     mealStore.refreshLogs()
+    exerciseStore.reloadFromStorage()
     profileStore.reloadFromStorage()
     settingsStore.reloadFromStorage()
 
     const parts = [
       `${result.entriesImported} meal item(s) across ${result.daysImported} day(s)`
     ]
+    if (result.exerciseEntriesImported > 0) {
+      parts.push(`${result.exerciseEntriesImported} exercise session(s)`)
+    }
     if (result.recipesImported > 0) parts.push(`${result.recipesImported} custom recipe(s)`)
     if (result.restoredProfile) parts.push('profile & targets')
 

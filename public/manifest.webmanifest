@@ -39,6 +39,13 @@
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "Exercise & Activity",
+      "short_name": "Exercise",
+      "description": "Log physical activities and calories burned",
+      "url": "./#/exercise",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Food History",
       "short_name": "History",
       "description": "View previous days and weekly summary",

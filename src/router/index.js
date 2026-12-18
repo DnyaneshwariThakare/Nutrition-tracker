@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 
 import DashboardView from '@/views/DashboardView.vue'
 import AddFoodView from '@/views/AddFoodView.vue'
+import ExerciseView from '@/views/ExerciseView.vue'
 import FoodHistoryView from '@/views/FoodHistoryView.vue'
 import ReportsView from '@/views/ReportsView.vue'
 import ProfileView from '@/views/ProfileView.vue'
@@ -19,6 +20,12 @@ const routes = [
     name: 'add-food',
     component: AddFoodView,
     meta: { title: 'Add Food' }
+  },
+  {
+    path: '/exercise',
+    name: 'exercise',
+    component: ExerciseView,
+    meta: { title: 'Exercise & Activity' }
   },
   {
     path: '/history',
