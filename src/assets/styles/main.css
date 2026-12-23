@@ -715,3 +715,67 @@ textarea {
   padding: 32px 16px;
   color: var(--text-muted);
 }
+
+/* Global Floating Confirmation Toast */
+.app-toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  transform: translate3d(0, 0, 0);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--green-700);
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 92, 60, 0.35);
+}
+
+.app-toast-icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--green-400);
+  color: #06291a;
+  font-weight: 800;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-toast-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.app-toast-sub {
+  font-size: 12px;
+  color: var(--green-100);
+  margin-top: 2px;
+}
+
+.app-toast-close {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+@media (min-width: 900px) {
+  .app-toast {
+    left: auto;
+    right: 28px;
+    bottom: 24px;
+    max-width: 440px;
+  }
+}

@@ -301,7 +301,7 @@ const maxMonthlyBreakdownCal = computed(() => {
     <!-- TAB 2: LOG EXERCISE -->
     <AddExercisePanel
       v-else-if="activeTab === 'log'"
-      @logged="activeTab = 'dashboard'"
+      @logged="(s) => { exerciseStore.setSelectedDate(s.date); activeTab = 'dashboard' }"
       @open-custom="activeTab = 'custom'"
     />
 

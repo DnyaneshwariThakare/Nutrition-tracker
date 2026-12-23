@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import NavIcon from '@/components/layout/NavIcon.vue'
 import { usePwaInstall } from '@/composables/usePwaInstall'
+import { useToast } from '@/composables/useToast'
 import { useProfileStore } from '@/stores/profileStore'
 
 const route = useRoute()
 const profileStore = useProfileStore()
+const { toast, dismissToast } = useToast()
 const { canInstall, isOnline, updateAvailable, apkDownloadUrl, promptInstall, applyUpdate } =
   usePwaInstall()
 const installBannerDismissed = ref(false)
@@ -251,5 +253,30 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
         <span class="mobile-nav-text">{{ item.shortLabel }}</span>
       </router-link>
     </nav>
+
+    <!-- Fixed Global Feedback Toast -->
+    <div v-if="toast.visible" class="app-toast" role="status" aria-live="polite">
+      <div class="app-toast-icon" aria-hidden="true">✓</div>
+      <div style="flex: 1; min-width: 0">
+        <div class="app-toast-title">{{ toast.title }}</div>
+        <div v-if="toast.subtitle" class="app-toast-sub">{{ toast.subtitle }}</div>
+      </div>
+      <router-link
+        v-if="toast.actionTo && toast.actionLabel"
+        :to="toast.actionTo"
+        class="btn btn-secondary btn-sm"
+        @click="dismissToast"
+      >
+        {{ toast.actionLabel }}
+      </router-link>
+      <button
+        type="button"
+        class="app-toast-close"
+        aria-label="Dismiss notification"
+        @click="dismissToast"
+      >
+        ×
+      </button>
+    </div>
   </div>
 </template>

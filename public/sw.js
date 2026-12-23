@@ -35,6 +35,15 @@ self.addEventListener('fetch', (event) => {
   // Never intercept external API calls (USDA, Cloudflare Worker AI proxy, Google Fonts)
   if (url.origin !== self.location.origin) return
 
+  // Never cache Vite dev-server source/HMR endpoints
+  if (
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
+    return
+  }
+
   // Network-first for app HTML navigation, falling back to cached shell offline
   if (request.mode === 'navigate') {
     event.respondWith(

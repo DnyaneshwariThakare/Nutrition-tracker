@@ -1,8 +1,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import ExerciseIcon from './ExerciseIcon.vue'
+import ExerciseSessionCard from './ExerciseSessionCard.vue'
+import { useToast } from '@/composables/useToast'
 import { EXERCISE_CATEGORIES, INTENSITY_LEVELS } from '@/data/exerciseActivities'
-import { calculateCaloriesBurned, resolveActivityMet } from '@/services/exerciseCalculator'
+import {
+  calculateCaloriesBurned,
+  resolveActivityMet,
+  summarizeExerciseSessions
+} from '@/services/exerciseCalculator'
 import { useExerciseStore } from '@/stores/exerciseStore'
 import { useProfileStore } from '@/stores/profileStore'
 
@@ -10,6 +16,7 @@ const emit = defineEmits(['logged', 'openCustom'])
 
 const exerciseStore = useExerciseStore()
 const profileStore = useProfileStore()
+const { showToast: pushGlobalToast } = useToast()
 
 const searchQuery = ref('')
 const selectedCategory = ref('all')
@@ -78,6 +85,22 @@ function selectActivity(act) {
 
 const activeMet = computed(() => resolveActivityMet(selectedActivity.value, intensity.value))
 
+const sessionsForFormDate = computed(() => {
+  return Array.isArray(exerciseStore.logsByDate[sessionDate.value])
+    ? exerciseStore.logsByDate[sessionDate.value]
+    : []
+})
+
+const summaryForFormDate = computed(() => summarizeExerciseSessions(sessionsForFormDate.value))
+
+const loggedActivityMinutesMap = computed(() => {
+  const map = new Map()
+  for (const s of sessionsForFormDate.value) {
+    map.set(s.activityId, (map.get(s.activityId) || 0) + (Number(s.durationMinutes) || 0))
+  }
+  return map
+})
+
 const calorieEstimate = computed(() =>
   calculateCaloriesBurned({
     metValue: activeMet.value,
@@ -125,6 +148,13 @@ function submitActivity() {
     })
 
     saveSuccess.value = `Logged ${saved.activityName} (${saved.durationMinutes} min, ~${saved.caloriesBurned} kcal burned).`
+    exerciseStore.setSelectedDate(saved.date)
+    pushGlobalToast({
+      title: `Added ${saved.activityName}`,
+      subtitle: `${saved.durationMinutes} min • ${saved.caloriesBurned} kcal burned on ${saved.date}`,
+      actionLabel: 'Nutrition Home',
+      actionTo: '/'
+    })
     distanceKm.value = ''
     steps.value = ''
     notes.value = ''
@@ -203,6 +233,13 @@ function submitActivity() {
             <span class="text-xs text-muted">
               {{ act.isCustom ? `Custom • MET ${act.metValue}` : categoryLabel(act.category) }}
             </span>
+          </span>
+          <span
+            v-if="loggedActivityMinutesMap.get(act.id)"
+            class="badge badge-verified"
+            style="flex-shrink: 0"
+          >
+            ✓ {{ loggedActivityMinutesMap.get(act.id) }}m
           </span>
         </button>
       </div>
@@ -343,6 +380,27 @@ function submitActivity() {
         </p>
       </div>
     </form>
+
+    <!-- Live Logged Sessions on Selected Date -->
+    <div v-if="sessionsForFormDate.length > 0" class="card">
+      <div class="flex-between flex-wrap mb-3">
+        <div>
+          <h3 style="font-size: 16.5px">Logged on {{ sessionDate }}</h3>
+          <div class="text-xs text-secondary mt-1">
+            {{ summaryForFormDate.sessionCount }} {{ summaryForFormDate.sessionCount === 1 ? 'activity' : 'activities' }} •
+            {{ summaryForFormDate.totalDurationMinutes }} min •
+            <strong>{{ summaryForFormDate.totalCalories }} kcal burned</strong>
+          </div>
+        </div>
+      </div>
+      <div class="grid" style="gap: 10px">
+        <ExerciseSessionCard
+          v-for="session in sessionsForFormDate"
+          :key="session.id"
+          :session="session"
+        />
+      </div>
+    </div>
   </div>
 </template>
 

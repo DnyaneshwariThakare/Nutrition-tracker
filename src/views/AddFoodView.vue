@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import FoodPhotoAnalyzer from '@/components/food/FoodPhotoAnalyzer.vue'
 import IndianRecipeBuilder from '@/components/food/IndianRecipeBuilder.vue'
 import { useFoodSearch } from '@/composables/useFoodSearch'
+import { useToast } from '@/composables/useToast'
 import { MEAL_CATEGORIES } from '@/services/foodHistoryService'
 import { calculateFromPer100g } from '@/services/nutritionCalculator'
 import { useMealStore } from '@/stores/mealStore'
@@ -13,6 +14,7 @@ const route = useRoute()
 const router = useRouter()
 const mealStore = useMealStore()
 const settingsStore = useSettingsStore()
+const { showToast: pushGlobalToast } = useToast()
 
 const activeTab = ref('search') // 'search' | 'photo' | 'recipe' | 'manual'
 const selectedMealType = ref(
@@ -46,6 +48,52 @@ const usdaWeightGrams = ref(100)
 const dishQuantities = ref({})
 const selectedCategory = ref('All')
 const toastMessage = ref('')
+const justAddedDishId = ref('')
+let justAddedTimer = null
+
+const currentMealGroup = computed(() => {
+  return (
+    mealStore.mealGroups.find((m) => m.id === selectedMealType.value) || {
+      label: 'Meal',
+      items: [],
+      totals: { calories: 0, protein: 0, carbs: 0, fat: 0, fibre: 0 }
+    }
+  )
+})
+
+// Aggregate already-logged quantities & calories by dish name in the active meal & across the whole day
+const loggedInMealMap = computed(() => {
+  const map = new Map()
+  for (const entry of currentMealGroup.value.items) {
+    const key = String(entry.name || '').trim().toLowerCase()
+    const prev = map.get(key) || { count: 0, quantity: 0, calories: 0, unit: entry.unit || 'serving' }
+    prev.count += 1
+    prev.quantity = Math.round((prev.quantity + (Number(entry.quantity) || 1)) * 100) / 100
+    prev.calories += Number(entry.nutrition?.calories) || 0
+    map.set(key, prev)
+  }
+  return map
+})
+
+const loggedTodayMap = computed(() => {
+  const map = new Map()
+  for (const entry of mealStore.selectedDayEntries) {
+    const key = String(entry.name || '').trim().toLowerCase()
+    const prev = map.get(key) || { quantity: 0, calories: 0, unit: entry.unit || 'serving' }
+    prev.quantity = Math.round((prev.quantity + (Number(entry.quantity) || 1)) * 100) / 100
+    prev.calories += Number(entry.nutrition?.calories) || 0
+    map.set(key, prev)
+  }
+  return map
+})
+
+function getDishLoggedInMeal(dishName) {
+  return loggedInMealMap.value.get(String(dishName || '').trim().toLowerCase()) || null
+}
+
+function getDishLoggedToday(dishName) {
+  return loggedTodayMap.value.get(String(dishName || '').trim().toLowerCase()) || null
+}
 
 const dishCategories = computed(() => {
   const cats = new Set(filteredIndianDishes.value.map((d) => d.category))
@@ -103,10 +151,16 @@ const manualForm = ref({
   sodium: 0
 })
 
-function showToast(label) {
-  toastMessage.value = `Logged "${label}" to ${
-    MEAL_CATEGORIES.find((m) => m.id === selectedMealType.value)?.label || 'meal'
-  }.`
+function showToast(label, calories = null) {
+  const mealLabel = MEAL_CATEGORIES.find((m) => m.id === selectedMealType.value)?.label || 'meal'
+  const calSuffix = calories !== null ? ` (${calories} kcal)` : ''
+  toastMessage.value = `Logged "${label}"${calSuffix} to ${mealLabel}.`
+  pushGlobalToast({
+    title: `Added ${label}`,
+    subtitle: `${calories !== null ? `${calories} kcal • ` : ''}Saved to ${mealLabel} (${mealStore.selectedDate})`,
+    actionLabel: 'Dashboard',
+    actionTo: '/'
+  })
   setTimeout(() => {
     toastMessage.value = ''
   }, 4500)
@@ -130,7 +184,12 @@ function quickLogIndianDish(dish) {
     },
     mealStore.selectedDate
   )
-  showToast(`${qty} × ${dish.name}`)
+  justAddedDishId.value = dish.id
+  if (justAddedTimer) clearTimeout(justAddedTimer)
+  justAddedTimer = setTimeout(() => {
+    justAddedDishId.value = ''
+  }, 2200)
+  showToast(`${qty} × ${dish.name}`, nutrition.calories)
 }
 
 function openRecipeInBuilder(dish) {
@@ -249,52 +308,64 @@ function logManualEntry() {
         </div>
         <div class="form-group">
           <label class="form-label">Date</label>
-          <input
-            :value="mealStore.selectedDate"
-            type="date"
-            class="form-input"
-            @change="mealStore.setSelectedDate($event.target.value)"
-          />
+          <input :value="mealStore.selectedDate" type="date" class="form-input"
+            @change="mealStore.setSelectedDate($event.target.value)" />
         </div>
       </div>
 
       <!-- Mode Switcher Tabs -->
       <div class="tab-bar mt-4" role="tablist">
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'search' }"
-          @click="activeTab = 'search'"
-        >
+        <button type="button" class="tab-btn" :class="{ active: activeTab === 'search' }" @click="activeTab = 'search'">
           Search Indian &amp; USDA Foods
         </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'photo' }"
-          @click="activeTab = 'photo'"
-        >
+        <button type="button" class="tab-btn" :class="{ active: activeTab === 'photo' }" @click="activeTab = 'photo'">
           AI Photo Recognition
         </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'recipe' }"
-          @click="
-            editingRecipeDish = null;
-            activeTab = 'recipe'
-          "
-        >
+        <button type="button" class="tab-btn" :class="{ active: activeTab === 'recipe' }" @click="
+          editingRecipeDish = null;
+        activeTab = 'recipe'
+          ">
           Indian Recipe Builder
         </button>
-        <button
-          type="button"
-          class="tab-btn"
-          :class="{ active: activeTab === 'manual' }"
-          @click="activeTab = 'manual'"
-        >
+        <button type="button" class="tab-btn" :class="{ active: activeTab === 'manual' }" @click="activeTab = 'manual'">
           Manual Label Entry
         </button>
+      </div>
+    </div>
+
+    <!-- Live Meal Summary Strip (Shows what is currently logged right here) -->
+    <div class="card-soft mb-4">
+      <div class="flex-between flex-wrap">
+        <div>
+          <strong style="font-size: 14px">
+            Currently in {{ currentMealGroup.label }} ({{ mealStore.selectedDate }})
+          </strong>
+          <div class="text-xs text-secondary mt-1">
+            {{ currentMealGroup.items.length }} {{ currentMealGroup.items.length === 1 ? 'item' : 'items' }} •
+            <strong>{{ currentMealGroup.totals.calories }} kcal</strong> •
+            P {{ currentMealGroup.totals.protein }}g • C {{ currentMealGroup.totals.carbs }}g •
+            F {{ currentMealGroup.totals.fat }}g
+          </div>
+        </div>
+        <router-link to="/" class="btn btn-outline btn-sm">Open Dashboard</router-link>
+      </div>
+
+      <div v-if="currentMealGroup.items.length > 0" class="logged-chips mt-3">
+        <span v-for="entry in currentMealGroup.items" :key="entry.id" class="logged-chip">
+          <span>
+            <strong>{{ entry.quantity }} × {{ entry.name }}</strong>
+            ({{ entry.nutrition?.calories || 0 }} kcal)
+          </span>
+          <button
+            type="button"
+            class="logged-chip-del"
+            aria-label="Remove item"
+            title="Remove"
+            @click="mealStore.deleteFoodEntry(entry.id, mealStore.selectedDate)"
+          >
+            ×
+          </button>
+        </span>
       </div>
     </div>
 
@@ -302,18 +373,15 @@ function logManualEntry() {
     <div v-if="activeTab === 'search'" class="grid">
       <div class="card">
         <form class="search-bar" @submit.prevent="runUsdaSearch()">
-          <input
-            v-model="query"
-            type="search"
-            class="form-input"
-            placeholder="Search chapati, toor dal, banana, apple, mango, egg, oats..."
-          />
+          <input v-model="query" type="search" class="form-input"
+            placeholder="Search chapati, toor dal, banana, apple, mango, egg, oats..." />
           <button type="submit" class="btn btn-primary" :disabled="isSearchingUsda || !query.trim()">
             {{ isSearchingUsda ? 'Searching USDA...' : 'Search USDA' }}
           </button>
         </form>
         <p class="form-help mt-2">
-          Indian homemade dishes below filter automatically as you type. Click <strong>Search USDA</strong> for live USDA FoodData Central results.
+          Indian homemade dishes below filter automatically as you type. Click <strong>Search USDA</strong> for live
+          USDA FoodData Central results.
         </p>
       </div>
 
@@ -331,14 +399,8 @@ function logManualEntry() {
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label">Servings</label>
-            <input
-              :value="usdaQuantity"
-              type="number"
-              min="0.25"
-              step="0.25"
-              class="form-input"
-              @input="onUsdaQtyInput($event.target.value)"
-            />
+            <input :value="usdaQuantity" type="number" min="0.25" step="0.25" class="form-input"
+              @input="onUsdaQtyInput($event.target.value)" />
           </div>
           <div class="form-group">
             <label class="form-label">Total Weight (grams)</label>
@@ -413,39 +475,51 @@ function logManualEntry() {
           <div>
             <h3 style="font-size: 17px">Quick Food Catalog — Indian Dishes, Eggs &amp; Fruits</h3>
             <p class="text-xs text-muted mt-1">
-              Values computed dynamically from IFCT 2017 &amp; USDA ingredient weights. Adjust quantity or customize any recipe.
+              Values computed dynamically from IFCT 2017 &amp; USDA ingredient weights. Adjust quantity or customize any
+              recipe.
             </p>
           </div>
         </div>
 
         <div class="tab-bar mb-3">
-          <button
-            v-for="cat in dishCategories"
-            :key="cat"
-            type="button"
-            class="tab-btn"
-            style="padding: 6px 12px; font-size: 12px"
-            :class="{ active: selectedCategory === cat }"
-            @click="selectedCategory = cat"
-          >
+          <button v-for="cat in dishCategories" :key="cat" type="button" class="tab-btn"
+            style="padding: 6px 12px; font-size: 12px" :class="{ active: selectedCategory === cat }"
+            @click="selectedCategory = cat">
             {{ cat }}
           </button>
         </div>
 
         <div v-if="categoryFilteredDishes.length === 0" class="text-sm text-muted">
-          No matching food found locally. Click <strong>Search USDA</strong> above or switch to <strong>Indian Recipe Builder</strong>.
+          No matching food found locally. Click <strong>Search USDA</strong> above or switch to <strong>Indian Recipe
+            Builder</strong>.
         </div>
 
         <div v-else class="food-grid">
-          <div v-for="dish in categoryFilteredDishes" :key="dish.id" class="food-option-card">
+          <div
+            v-for="dish in categoryFilteredDishes"
+            :key="dish.id"
+            class="food-option-card"
+            :class="{ 'is-logged': Boolean(getDishLoggedToday(dish.name)) }"
+          >
             <div>
               <div class="flex-between">
                 <span class="badge badge-recipe">Recipe Calculated</span>
                 <span class="text-xs text-muted">{{ dish.category }}</span>
               </div>
               <div style="font-weight: 600; margin-top: 6px">{{ dish.name }}</div>
+              <div v-if="getDishLoggedInMeal(dish.name)" class="mt-1">
+                <span class="badge badge-verified">
+                  ✓ In {{ currentMealGroup.label }}: {{ getDishLoggedInMeal(dish.name).quantity }} {{ getDishLoggedInMeal(dish.name).unit }} ({{ getDishLoggedInMeal(dish.name).calories }} kcal)
+                </span>
+              </div>
+              <div v-else-if="getDishLoggedToday(dish.name)" class="mt-1">
+                <span class="badge badge-verified">
+                  ✓ Logged today: {{ getDishLoggedToday(dish.name).quantity }} {{ getDishLoggedToday(dish.name).unit }} ({{ getDishLoggedToday(dish.name).calories }} kcal)
+                </span>
+              </div>
               <div class="text-xs text-muted mt-1">
-                {{ getScaledDishNutrition(dish).qty }} {{ dish.defaultServingUnit }} (~{{ getScaledDishNutrition(dish).weightGrams }}g)
+                {{ getScaledDishNutrition(dish).qty }} {{ dish.defaultServingUnit }} (~{{
+                  getScaledDishNutrition(dish).weightGrams }}g)
               </div>
               <div class="text-xs text-secondary mt-2">
                 <strong>{{ getScaledDishNutrition(dish).nutrition.calories }} kcal</strong> •
@@ -460,38 +534,35 @@ function logManualEntry() {
               <div class="flex-between" style="gap: 6px">
                 <span class="text-xs text-secondary">Qty ({{ dish.defaultServingUnit }}):</span>
                 <div class="flex-row" style="gap: 4px">
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    style="padding: 4px 9px"
-                    @click="stepDishQty(dish.id, -0.5)"
-                  >
+                  <button type="button" class="btn btn-outline btn-sm" style="padding: 4px 9px"
+                    @click="stepDishQty(dish.id, -0.5)">
                     −
                   </button>
-                  <input
-                    :value="getDishQty(dish.id)"
-                    type="number"
-                    min="0.25"
-                    step="0.25"
-                    class="form-input"
-                    style="width: 62px; padding: 4px 6px; text-align: center"
-                    :aria-label="`Quantity for ${dish.name}`"
-                    @input="setDishQty(dish.id, $event.target.value)"
-                  />
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    style="padding: 4px 9px"
-                    @click="stepDishQty(dish.id, 1)"
-                  >
+                  <input :value="getDishQty(dish.id)" type="number" min="0.25" step="0.25" class="form-input"
+                    style="width: 62px; padding: 4px 6px; text-align: center" :aria-label="`Quantity for ${dish.name}`"
+                    @input="setDishQty(dish.id, $event.target.value)" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding: 4px 9px"
+                    @click="stepDishQty(dish.id, 1)">
                     +
                   </button>
                 </div>
               </div>
 
               <div class="flex-row">
-                <button type="button" class="btn btn-primary btn-sm" style="flex: 1" @click="quickLogIndianDish(dish)">
-                  + Log ({{ getScaledDishNutrition(dish).qty }})
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  :class="justAddedDishId === dish.id ? 'btn-secondary' : 'btn-primary'"
+                  style="flex: 1"
+                  @click="quickLogIndianDish(dish)"
+                >
+                  {{
+                    justAddedDishId === dish.id
+                      ? '✓ Added!'
+                      : getDishLoggedInMeal(dish.name)
+                        ? `+ Add Another (${getScaledDishNutrition(dish).qty})`
+                        : `+ Log (${getScaledDishNutrition(dish).qty})`
+                  }}
                 </button>
                 <button type="button" class="btn btn-outline btn-sm" @click="openRecipeInBuilder(dish)">
                   Customize
@@ -504,22 +575,13 @@ function logManualEntry() {
     </div>
 
     <!-- TAB 2: AI Photo Recognition -->
-    <FoodPhotoAnalyzer
-      v-else-if="activeTab === 'photo'"
-      :meal-type="selectedMealType"
-      :date-key="mealStore.selectedDate"
-      @logged="showToast"
-    />
+    <FoodPhotoAnalyzer v-else-if="activeTab === 'photo'" :meal-type="selectedMealType"
+      :date-key="mealStore.selectedDate" @logged="showToast" />
 
     <!-- TAB 3: Indian Recipe Builder -->
-    <IndianRecipeBuilder
-      v-else-if="activeTab === 'recipe'"
-      :initial-dish="editingRecipeDish"
-      :meal-type="selectedMealType"
-      :date-key="mealStore.selectedDate"
-      @cancel="editingRecipeDish = null; activeTab = 'search'"
-      @logged="showToast"
-    />
+    <IndianRecipeBuilder v-else-if="activeTab === 'recipe'" :initial-dish="editingRecipeDish"
+      :meal-type="selectedMealType" :date-key="mealStore.selectedDate"
+      @cancel="editingRecipeDish = null; activeTab = 'search'" @logged="showToast" />
 
     <!-- TAB 4: Manual Nutrition Label Entry -->
     <div v-else class="card">
@@ -532,12 +594,14 @@ function logManualEntry() {
         <div class="grid-3">
           <div class="form-group">
             <label class="form-label">Food Name *</label>
-            <input v-model="manualForm.name" type="text" class="form-input" required placeholder="e.g. Roasted Makhana" />
+            <input v-model="manualForm.name" type="text" class="form-input" required
+              placeholder="e.g. Roasted Makhana" />
           </div>
           <div class="form-group">
             <label class="form-label">Quantity &amp; Unit</label>
             <div class="flex-row">
-              <input v-model.number="manualForm.quantity" type="number" min="0.25" step="0.25" class="form-input" style="width: 90px" />
+              <input v-model.number="manualForm.quantity" type="number" min="0.25" step="0.25" class="form-input"
+                style="width: 90px" />
               <input v-model="manualForm.unit" type="text" class="form-input" placeholder="bowl / pack" />
             </div>
           </div>
@@ -640,5 +704,42 @@ function logManualEntry() {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-soft);
   background: var(--bg-canvas);
+}
+
+.food-option-card.is-logged {
+  border-color: var(--green-500);
+  background: var(--green-50);
+}
+
+.logged-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.logged-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--green-200);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.logged-chip-del {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.logged-chip-del:hover {
+  color: var(--color-danger);
 }
 </style>
