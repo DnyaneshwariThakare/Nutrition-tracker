@@ -11,7 +11,9 @@ app.use(router)
 
 app.mount('#app')
 
-if ('serviceWorker' in navigator) {
+const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.())
+
+if ('serviceWorker' in navigator && !isNativeCapacitor) {
   if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
       const swUrl = `${import.meta.env.BASE_URL}sw.js`

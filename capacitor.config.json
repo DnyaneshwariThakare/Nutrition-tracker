@@ -1,0 +1,8 @@
+{
+  "appId": "com.nutrisattva.tracker",
+  "appName": "NutriSattva",
+  "webDir": "dist",
+  "android": {
+    "captureInput": true
+  }
+}

@@ -35,11 +35,12 @@ self.addEventListener('fetch', (event) => {
   // Never intercept external API calls (USDA, Cloudflare Worker AI proxy, Google Fonts)
   if (url.origin !== self.location.origin) return
 
-  // Never cache Vite dev-server source/HMR endpoints
+  // Never cache Vite dev-server source/HMR endpoints or APK installer binaries
   if (
     url.pathname.startsWith('/src/') ||
     url.pathname.startsWith('/@') ||
-    url.pathname.startsWith('/node_modules/')
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.endsWith('.apk')
   ) {
     return
   }

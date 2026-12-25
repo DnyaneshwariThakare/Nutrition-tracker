@@ -9,6 +9,7 @@ const settingsStore = useSettingsStore()
 const {
   canInstall,
   isInstalled,
+  isNativeApp,
   isOnline,
   updateAvailable,
   apkDownloadUrl,
@@ -25,7 +26,9 @@ async function handleCheckUpdates() {
   updateCheckMsg.value = ''
   try {
     const res = await checkForUpdates()
-    if (res === 'found') {
+    if (res === 'native') {
+      updateCheckMsg.value = 'You are running inside the native Android APK.'
+    } else if (res === 'found') {
       updateCheckMsg.value = 'New update found! Click "Refresh Now" to load it.'
     } else if (res === 'up-to-date') {
       updateCheckMsg.value = 'You are running the latest deployed version.'
@@ -220,7 +223,10 @@ async function testWorkerConnection() {
         </div>
 
         <div class="card-soft mt-3">
-          <div v-if="isInstalled" class="text-sm">
+          <div v-if="isNativeApp" class="text-sm">
+            <strong>Running as Native Android APK.</strong> All Indian recipes, exercise MET calculations, and your meal &amp; exercise logs work 100% offline on this device.
+          </div>
+          <div v-else-if="isInstalled" class="text-sm">
             <strong>Running as Standalone Web App (PWA).</strong> Your meal history is saved on this device and works offline for Indian recipes &amp; manual logging.
           </div>
           <div v-else-if="canInstall" class="flex-between flex-wrap">
@@ -241,19 +247,18 @@ async function testWorkerConnection() {
           </div>
 
           <div
+            v-if="!isNativeApp"
             class="flex-between flex-wrap mt-3"
             style="padding-top: 12px; border-top: 1px solid var(--border-soft)"
           >
             <div>
               <strong class="text-sm">Android Installer (.apk)</strong>
               <div class="text-xs text-muted">
-                Downloads <code>NutriSattva.apk</code> from GitHub Releases (enable &ldquo;Install unknown apps&rdquo; once if prompted).
+                Direct download of <code>NutriSattva.apk</code> (no login required; enable &ldquo;Install unknown apps&rdquo; once if prompted).
               </div>
             </div>
             <a
               :href="apkDownloadUrl"
-              target="_blank"
-              rel="noopener"
               download="NutriSattva.apk"
               class="btn btn-secondary btn-sm"
             >

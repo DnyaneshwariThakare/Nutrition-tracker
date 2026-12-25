@@ -1,10 +1,17 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 
-export const ANDROID_APK_URL =
-  'https://github.com/DnyaneshwariThakare/Nutrition-tracker/releases/latest/download/NutriSattva.apk'
+const rawBase = typeof import.meta?.env?.BASE_URL === 'string' ? import.meta.env.BASE_URL : './'
+const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+
+export const ANDROID_APK_URL = `${normalizedBase}downloads/NutriSattva.apk`
+
+function checkNativeCapacitor() {
+  return typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.())
+}
 
 const deferredPrompt = ref(null)
 const isInstalled = ref(false)
+const isNativeApp = ref(checkNativeCapacitor())
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
 const updateAvailable = ref(false)
 let initialized = false
@@ -12,6 +19,7 @@ let initialized = false
 function checkStandalone() {
   if (typeof window === 'undefined') return false
   return (
+    checkNativeCapacitor() ||
     window.matchMedia?.('(display-mode: standalone)')?.matches ||
     window.navigator?.standalone === true
   )
@@ -41,6 +49,7 @@ function handleSwUpdated() {
 
 export function usePwaInstall() {
   onMounted(() => {
+    isNativeApp.value = checkNativeCapacitor()
     isInstalled.value = checkStandalone()
     if (!initialized && typeof window !== 'undefined') {
       initialized = true
@@ -72,6 +81,9 @@ export function usePwaInstall() {
   }
 
   async function checkForUpdates() {
+    if (checkNativeCapacitor()) {
+      return 'native'
+    }
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
       return 'unsupported'
     }
@@ -88,6 +100,7 @@ export function usePwaInstall() {
   return {
     canInstall: deferredPrompt,
     isInstalled,
+    isNativeApp,
     isOnline,
     updateAvailable,
     apkDownloadUrl: ANDROID_APK_URL,

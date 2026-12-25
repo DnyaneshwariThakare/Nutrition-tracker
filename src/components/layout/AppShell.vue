@@ -9,7 +9,7 @@ import { useProfileStore } from '@/stores/profileStore'
 const route = useRoute()
 const profileStore = useProfileStore()
 const { toast, dismissToast } = useToast()
-const { canInstall, isOnline, updateAvailable, apkDownloadUrl, promptInstall, applyUpdate } =
+const { canInstall, isOnline, isNativeApp, updateAvailable, apkDownloadUrl, promptInstall, applyUpdate } =
   usePwaInstall()
 const installBannerDismissed = ref(false)
 
@@ -56,6 +56,7 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           Install Web App
         </button>
         <button
+          v-if="!isNativeApp"
           type="button"
           class="btn btn-sm"
           :class="updateAvailable ? 'btn-primary' : 'btn-outline'"
@@ -113,7 +114,7 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
       </div>
 
       <div class="grid" style="gap: 10px">
-        <div class="card-soft">
+        <div v-if="!isNativeApp" class="card-soft">
           <div class="flex-between" style="gap: 8px">
             <span class="text-xs text-muted">Web App</span>
             <span class="badge" :class="updateAvailable ? 'badge-verified' : 'badge-recipe'">
@@ -132,8 +133,6 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
           </button>
           <a
             :href="apkDownloadUrl"
-            target="_blank"
-            rel="noopener"
             download="NutriSattva.apk"
             class="btn btn-secondary btn-sm mt-2"
             style="width: 100%"
@@ -196,8 +195,6 @@ const currentTarget = computed(() => profileStore.dailyTargets.calories)
             </button>
             <a
               :href="apkDownloadUrl"
-              target="_blank"
-              rel="noopener"
               download="NutriSattva.apk"
               class="btn btn-secondary btn-sm"
             >

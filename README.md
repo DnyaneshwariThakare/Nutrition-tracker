@@ -55,16 +55,28 @@ The workflow in `.github/workflows/deploy.yml` builds and deploys automatically 
 2. (Optional) Add repository variable `VITE_AI_WORKER_URL` under **Settings → Secrets and variables → Actions → Variables** pointing to your deployed Cloudflare Worker URL.
 3. Push to `main`.
 
-## Using as an Android App (PWA / APK)
+## Using as an Android App (PWA & Native Capacitor APK)
 
-NutriSattva includes a full Android PWA setup (`public/manifest.webmanifest`, `public/sw.js`, `192x192` & `512x512` PNG + maskable launcher icons, standalone display mode, offline caching, and Android rear-camera food photo capture):
+NutriSattva supports both instant Android Chrome WebAPK installation and a native Android `.apk` built with Capacitor (`android/`):
 
-1. **Direct Android Install (Chrome WebAPK)**:
-   - Open the deployed GitHub Pages URL in **Google Chrome on Android**.
-   - Tap the **Install App** banner in the app (or **Chrome Menu `⋮` → Install app**).
-   - It installs onto your Android home screen and app drawer with full-screen standalone launch and offline support.
-2. **Optional Standalone `.apk` / Play Store Package**:
-   - Once deployed on GitHub Pages, you can generate a signed Android `.apk` / `.aab` wrapper (Trusted Web Activity) using [PWABuilder](https://www.pwabuilder.com/) or `@bubblewrap/cli` pointing to your live URL.
+1. **Automated Direct `.apk` Download (No GitHub Login Required)**:
+   - Every push to `main` or `android-app` triggers `.github/workflows/deploy.yml`, which builds `NutriSattva.apk` from the native `android/` Capacitor project and publishes it directly at `downloads/NutriSattva.apk` on GitHub Pages.
+   - Any user can click **Download Android (.apk)** in the sidebar or **Settings → Android Mobile App & Offline Support** to download the latest APK directly.
+2. **Direct Android Install (Chrome WebAPK)**:
+   - Open the deployed GitHub Pages URL in **Google Chrome on Android** and tap **Install App** (or **Chrome Menu `⋮` → Install app**).
+3. **Local Windows APK Build (JDK 21 + Android SDK, without Android Studio)**:
+   ```powershell
+   # 1. Build web assets with relative paths and sync into android/
+   $env:VITE_BASE_PATH = "./"
+   npm run build
+   npx cap sync android
+
+   # 2. Build the APK using Gradle Wrapper and Android SDK Platform 36
+   $env:ANDROID_HOME = "C:\Android\Sdk"
+   cd android
+   .\gradlew.bat assembleDebug
+   ```
+   The generated APK is written to `android\app\build\outputs\apk\debug\app-debug.apk`.
 
 ## Testing
 

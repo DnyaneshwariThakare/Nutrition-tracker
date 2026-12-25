@@ -29,18 +29,44 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
       - name: Install dependencies
         run: npm ci
 
       - name: Run unit tests
         run: npm test
 
-      - name: Build production bundle
+      - name: Build Capacitor web assets
+        env:
+          VITE_BASE_PATH: ./
+          VITE_AI_WORKER_URL: ${{ vars.VITE_AI_WORKER_URL }}
+          VITE_USDA_API_KEY: ${{ vars.VITE_USDA_API_KEY }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Build production bundle and include APK
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
           VITE_AI_WORKER_URL: ${{ vars.VITE_AI_WORKER_URL }}
           VITE_USDA_API_KEY: ${{ vars.VITE_USDA_API_KEY }}
-        run: npm run build
+        run: |
+          npm run build
+          mkdir -p dist/downloads
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/downloads/NutriSattva.apk
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
